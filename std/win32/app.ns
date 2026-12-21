@@ -1,0 +1,52 @@
+// Nesove Windows App Dev Library — Unified Application SDK Facade
+
+use std.win32.kernel32
+use std.win32.user32
+use std.win32.gdi32
+use std.win32.shell32
+use std.win32.fs
+use std.win32.io
+use std.win32.audio
+use std.win32.registry
+use std.win32.dialog
+use std.win32.dwm
+use std.win32.sysinfo
+use std.win32.fluent
+use std.win32.ui
+
+data ScreenSize {
+    int32 width
+    int32 height
+}
+
+data WindowConfig {
+    string title
+    int32 x
+    int32 y
+    int32 width
+    int32 height
+}
+
+func app_info(string title, string message) {
+    msg_info(title, message)
+}
+
+func app_confirm(string title, string question): bool {
+    return msg_confirm(title, question)
+}
+
+func app_create_window(WindowConfig cfg): int64 {
+    return ui_create_window(cfg.title, cfg.x, cfg.y, cfg.width, cfg.height)
+}
+
+// Standard Win32 message pump using a 48-byte MSG struct allocated on the process heap.
+func app_run_message_loop() {
+    memory {
+        msg := alloc(48)
+        while GetMessageA(msg, 0, 0, 0) > 0 {
+            TranslateMessage(msg)
+            DispatchMessageA(msg)
+        }
+        free(msg)
+    }
+}

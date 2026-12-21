@@ -1,0 +1,470 @@
+// Nesove Standard Debugging & Diagnostics Library (std.debug)
+// Provides structured logging, value inspection, hex/memory dumps,
+// contract assertions, microsecond QPC profiling, PerfCounter stats,
+// nested ScopeTrace, DebugLogger, and Win32 debugger hooks.
+
+extern "KERNEL32.dll" func OutputDebugStringA(string msg): void
+extern "KERNEL32.dll" func IsDebuggerPresent(): int32
+extern "KERNEL32.dll" func DebugBreak(): void
+extern "KERNEL32.dll" func GetTickCount64(): int64
+extern "KERNEL32.dll" func QueryPerformanceCounter(ref int64 out_count): int32
+extern "KERNEL32.dll" func QueryPerformanceFrequency(ref int64 out_freq): int32
+extern "KERNEL32.dll" func GetLastError(): int32
+extern "KERNEL32.dll" func SetLastError(int32 code): void
+extern "KERNEL32.dll" func GetCurrentProcessId(): int32
+extern "KERNEL32.dll" func GetCurrentThreadId(): int32
+extern "KERNEL32.dll" func Sleep(int32 ms): void
+
+// --- Log Level Constants ---
+// 0 = TRACE, 1 = DEBUG, 2 = INFO, 3 = WARN, 4 = ERROR
+
+func dbg_level_name(int32 level): string {
+    if level <= 0 {
+        return "TRACE"
+    }
+    if level == 1 {
+        return "DEBUG"
+    }
+    if level == 2 {
+        return "INFO"
+    }
+    if level == 3 {
+        return "WARN"
+    }
+    return "ERROR"
+}
+
+// --- Win32 Debugger, Timing & Process Diagnostics ---
+
+func dbg_output(string msg) {
+    OutputDebugStringA(msg)
+}
+
+func dbg_is_attached(): bool {
+    return IsDebuggerPresent() != 0
+}
+
+func dbg_break() {
+    DebugBreak()
+}
+
+func dbg_break_if_attached() {
+    if IsDebuggerPresent() != 0 {
+        DebugBreak()
+    }
+}
+
+func dbg_ticks_ms(): int64 {
+    return GetTickCount64()
+}
+
+func dbg_qpc(): int64 {
+    var v: int64 = 0
+    memory {
+        p := alloc(8)
+        QueryPerformanceCounter(p)
+        v = read(p)
+        free(p)
+    }
+    return v
+}
+
+func dbg_qpc_freq(): int64 {
+    var f: int64 = 1
+    memory {
+        p := alloc(8)
+        QueryPerformanceFrequency(p)
+        f = read(p)
+        free(p)
+    }
+    if f <= 0 {
+        return 1
+    }
+    return f
+}
+
+func dbg_elapsed_us(int64 start_qpc): int64 {
+    now := dbg_qpc()
+    freq := dbg_qpc_freq()
+    dt := now - start_qpc
+    if dt <= 0 {
+        return 0
+    }
+    return (dt * 1000000) / freq
+}
+
+func dbg_sleep_ms(int32 ms) {
+    Sleep(ms)
+}
+
+func dbg_last_error(): int32 {
+    return GetLastError()
+}
+
+func dbg_clear_error() {
+    SetLastError(0)
+}
+
+func dbg_pid(): int32 {
+    return GetCurrentProcessId()
+}
+
+func dbg_tid(): int32 {
+    return GetCurrentThreadId()
+}
+
+// --- Structured Console Logging ---
+
+func dbg_log(int32 level, string tag, string msg) {
+    lvl := dbg_level_name(level)
+    print("[{lvl}] [{tag}] {msg}")
+}
+
+func dbg_trace(string msg) {
+    print("[TRACE] {msg}")
+}
+
+func dbg_info(string msg) {
+    print("[INFO] {msg}")
+}
+
+func dbg_warn(string msg) {
+    print("[WARN] {msg}")
+}
+
+func dbg_error(string msg) {
+    print("[ERROR] {msg}")
+}
+
+// --- Value Inspection (prints and returns the value) ---
+
+func dbg_inspect_i32(string name, int32 v): int32 {
+    print("[DBG] {name} = {v}")
+    return v
+}
+
+func dbg_inspect_i64(string name, int64 v): int64 {
+    print("[DBG] {name} = {v}")
+    return v
+}
+
+func dbg_inspect_bool(string name, bool v): bool {
+    print("[DBG] {name} = {v}")
+    return v
+}
+
+func dbg_inspect_str(string name, string v): string {
+    print("[DBG] {name} = '{v}'")
+    return v
+}
+
+// --- Hex & Memory Inspection ---
+
+func dbg_hex_digit(int32 nibble): string {
+    var n: int32 = nibble % 16
+    if n < 0 {
+        n = n + 16
+    }
+    if n == 0 { return "0" }
+    if n == 1 { return "1" }
+    if n == 2 { return "2" }
+    if n == 3 { return "3" }
+    if n == 4 { return "4" }
+    if n == 5 { return "5" }
+    if n == 6 { return "6" }
+    if n == 7 { return "7" }
+    if n == 8 { return "8" }
+    if n == 9 { return "9" }
+    if n == 10 { return "A" }
+    if n == 11 { return "B" }
+    if n == 12 { return "C" }
+    if n == 13 { return "D" }
+    if n == 14 { return "E" }
+    return "F"
+}
+
+func dbg_print_hex32(string name, int32 v) {
+    var x: int64 = v
+    if x < 0 {
+        x = x + 4294967296
+    }
+    d7 := dbg_hex_digit((x / 268435456) % 16)
+    d6 := dbg_hex_digit((x / 16777216) % 16)
+    d5 := dbg_hex_digit((x / 1048576) % 16)
+    d4 := dbg_hex_digit((x / 65536) % 16)
+    d3 := dbg_hex_digit((x / 4096) % 16)
+    d2 := dbg_hex_digit((x / 256) % 16)
+    d1 := dbg_hex_digit((x / 16) % 16)
+    d0 := dbg_hex_digit(x % 16)
+    print("[HEX] {name} = 0x{d7}{d6}{d5}{d4}{d3}{d2}{d1}{d0}")
+}
+
+func dbg_mem_dump(ref int64 ptr, int32 count) {
+    print("[MEM] Dumping {count} word(s):")
+    var i: int32 = 0
+    memory {
+        while i < count {
+            w := read(ptr)
+            print("  [{i}] = {w}")
+            i += 1
+        }
+    }
+}
+
+// --- Contract Assertions & Guards ---
+
+func dbg_check(bool cond, string msg) {
+    if !cond {
+        print("[ASSERT FAIL] {msg}")
+        assert(cond)
+    }
+}
+
+func dbg_check_eq(int32 actual, int32 expected, string msg) {
+    if actual != expected {
+        print("[ASSERT_EQ FAIL] {msg}: actual={actual}, expected={expected}")
+        assert_eq(actual, expected)
+    }
+}
+
+func dbg_check_neq(int32 a, int32 b, string msg) {
+    if a == b {
+        print("[ASSERT_NEQ FAIL] {msg}: both equal {a}")
+        assert(a != b)
+    }
+}
+
+func dbg_check_gt(int32 a, int32 b, string msg) {
+    if a <= b {
+        print("[ASSERT_GT FAIL] {msg}: {a} <= {b}")
+        assert(a > b)
+    }
+}
+
+func dbg_check_lt(int32 a, int32 b, string msg) {
+    if a >= b {
+        print("[ASSERT_LT FAIL] {msg}: {a} >= {b}")
+        assert(a < b)
+    }
+}
+
+func dbg_check_range(int32 v, int32 lo, int32 hi, string msg) {
+    if v < lo || v > hi {
+        print("[RANGE FAIL] {msg}: {v} not in [{lo}, {hi}]")
+        assert(v >= lo && v <= hi)
+    }
+}
+
+func dbg_check_not_null(int64 ptr, string msg) {
+    if ptr == 0 {
+        print("[NULL PTR FAIL] {msg}")
+        assert(ptr != 0)
+    }
+}
+
+func dbg_unreachable(string msg) {
+    print("[UNREACHABLE] {msg}")
+    assert(false)
+}
+
+func dbg_todo(string msg) {
+    print("[TODO] {msg}")
+    assert(false)
+}
+
+// --- OOP High-Resolution Microsecond Stopwatch ---
+
+class Stopwatch {
+    int64 start_qpc
+    int64 total_us
+    int32 laps
+    bool running
+
+    func start() {
+        self.start_qpc = dbg_qpc()
+        self.running = true
+    }
+
+    func stop(): int64 {
+        if !self.running {
+            return 0
+        }
+        dt := dbg_elapsed_us(self.start_qpc)
+        self.total_us += dt
+        self.laps += 1
+        self.running = false
+        return dt
+    }
+
+    func elapsed_us(): int64 {
+        if self.running {
+            return self.total_us + dbg_elapsed_us(self.start_qpc)
+        }
+        return self.total_us
+    }
+
+    func elapsed_ms(): int64 {
+        return self.elapsed_us() / 1000
+    }
+
+    func reset() {
+        self.start_qpc = 0
+        self.total_us = 0
+        self.laps = 0
+        self.running = false
+    }
+
+    func report(string label) {
+        us := self.elapsed_us()
+        ms := us / 1000
+        print("[PROF] {label}: {us}us ({ms}ms, {self.laps} laps)")
+    }
+}
+
+// --- OOP Performance Counter / Benchmark Aggregator ---
+
+class PerfCounter {
+    int32 samples
+    int64 total_us
+    int64 min_us
+    int64 max_us
+
+    func record(int64 us) {
+        if self.samples == 0 {
+            self.min_us = us
+            self.max_us = us
+        } else {
+            if us < self.min_us {
+                self.min_us = us
+            }
+            if us > self.max_us {
+                self.max_us = us
+            }
+        }
+        self.total_us += us
+        self.samples += 1
+    }
+
+    func avg_us(): int64 {
+        if self.samples <= 0 {
+            return 0
+        }
+        return self.total_us / self.samples
+    }
+
+    func reset() {
+        self.samples = 0
+        self.total_us = 0
+        self.min_us = 0
+        self.max_us = 0
+    }
+
+    func report(string label) {
+        avg := self.avg_us()
+        print("[BENCH] {label}: n={self.samples} avg={avg}us min={self.min_us}us max={self.max_us}us total={self.total_us}us")
+    }
+}
+
+// --- OOP Nested Scope / Call Tracer ---
+
+class ScopeTrace {
+    int32 depth
+    int32 total_calls
+    bool enabled
+
+    func indent_str(): string {
+        if self.depth <= 0 { return "" }
+        if self.depth == 1 { return "  " }
+        if self.depth == 2 { return "    " }
+        if self.depth == 3 { return "      " }
+        return "        "
+    }
+
+    func enter(string name): int64 {
+        if self.enabled {
+            pad := self.indent_str()
+            print("[TRACE] {pad}>> {name}")
+        }
+        self.depth += 1
+        self.total_calls += 1
+        return dbg_qpc()
+    }
+
+    func exit(string name, int64 start_qpc) {
+        if self.depth > 0 {
+            self.depth -= 1
+        }
+        if self.enabled {
+            dt := dbg_elapsed_us(start_qpc)
+            pad := self.indent_str()
+            print("[TRACE] {pad}<< {name} ({dt}us)")
+        }
+    }
+
+    func enter_portable(string name) {
+        if self.enabled {
+            pad := self.indent_str()
+            print("[TRACE] {pad}>> {name}")
+        }
+        self.depth += 1
+        self.total_calls += 1
+    }
+
+    func exit_portable(string name) {
+        if self.depth > 0 {
+            self.depth -= 1
+        }
+        if self.enabled {
+            pad := self.indent_str()
+            print("[TRACE] {pad}<< {name}")
+        }
+    }
+}
+
+// --- OOP Structured DebugLogger ---
+
+class DebugLogger {
+    int32 min_level
+    int32 count
+    int32 warnings
+    int32 errors
+    bool to_debugger
+
+    func log(int32 level, string tag, string msg) {
+        if level < self.min_level {
+            return
+        }
+        lvl := dbg_level_name(level)
+        print("[{lvl}] [{tag}] {msg}")
+        if self.to_debugger {
+            OutputDebugStringA(msg)
+        }
+        self.count += 1
+        if level == 3 {
+            self.warnings += 1
+        }
+        if level >= 4 {
+            self.errors += 1
+        }
+    }
+
+    func trace(string tag, string msg) {
+        self.log(0, tag, msg)
+    }
+
+    func info(string tag, string msg) {
+        self.log(2, tag, msg)
+    }
+
+    func warn(string tag, string msg) {
+        self.log(3, tag, msg)
+    }
+
+    func error(string tag, string msg) {
+        self.log(4, tag, msg)
+    }
+
+    func summary() {
+        print("[DBG SUMMARY] logged={self.count} warnings={self.warnings} errors={self.errors}")
+    }
+}

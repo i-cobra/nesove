@@ -1,0 +1,25 @@
+use std.str
+
+entry {
+    print("=== Nesove std.str Native Demo ===")
+
+    // Length & emptiness
+    n := str_len("nesove")
+    empty := str_is_empty("")
+    non_empty := str_non_empty("nesove")
+    print("len('nesove')={n} | is_empty('')={empty} | non_empty('nesove')={non_empty}")
+
+    // Native MSVCRT.dll search, prefix, case-insensitive compare & parsing
+    ci := str_eq_ignore_case("Nesove", "nesove")
+    sw := str_starts_with("nesove_compiler", "nesove_")
+    has := str_contains("hello nesove world", "nesove")
+    has_ch := str_has_char("hello", 101)
+    n32 := str_parse_i32("2026")
+    n64 := str_parse_i64("9876543210")
+
+    print("eq_ignore_case('Nesove','nesove') = {ci}")
+    print("starts_with('nesove_compiler','nesove_') = {sw}")
+    print("contains('hello nesove world','nesove') = {has}")
+    print("has_char('hello', 'e') = {has_ch}")
+    print("parse_i32('2026') = {n32} | parse_i64('9876543210') = {n64}")
+}

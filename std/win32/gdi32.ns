@@ -1,0 +1,108 @@
+// Nesove Windows App Dev Library — GDI32.dll 2D Graphics bindings & helpers
+
+use std.win32.user32
+
+extern "GDI32.dll" func CreateSolidBrush(int32 color): int64
+extern "GDI32.dll" func CreatePen(int32 style, int32 width, int32 color): int64
+extern "GDI32.dll" func SelectObject(int64 hdc, int64 obj): int64
+extern "GDI32.dll" func DeleteObject(int64 obj): int32
+extern "GDI32.dll" func Rectangle(int64 hdc, int32 left, int32 top, int32 right, int32 bottom): int32
+extern "GDI32.dll" func Ellipse(int64 hdc, int32 left, int32 top, int32 right, int32 bottom): int32
+extern "GDI32.dll" func MoveToEx(int64 hdc, int32 x, int32 y, int64 prev): int32
+extern "GDI32.dll" func LineTo(int64 hdc, int32 x, int32 y): int32
+extern "GDI32.dll" func SetPixel(int64 hdc, int32 x, int32 y, int32 color): int32
+extern "GDI32.dll" func SetBkMode(int64 hdc, int32 mode): int32
+extern "GDI32.dll" func SetTextColor(int64 hdc, int32 color): int32
+extern "GDI32.dll" func TextOutA(int64 hdc, int32 x, int32 y, string text, int32 count): int32
+extern "GDI32.dll" func RoundRect(int64 hdc, int32 left, int32 top, int32 right, int32 bottom, int32 w, int32 h): int32
+extern "GDI32.dll" func CreateFontA(int32 h, int32 w, int32 esc, int32 orient, int32 weight, int32 italic, int32 under, int32 strike, int32 charset, int32 out_prec, int32 clip_prec, int32 quality, int32 pitch, string face): int64
+extern "GDI32.dll" func CreateCompatibleDC(int64 hdc): int64
+extern "GDI32.dll" func CreateCompatibleBitmap(int64 hdc, int32 w, int32 h): int64
+extern "GDI32.dll" func BitBlt(int64 dst, int32 dx, int32 dy, int32 w, int32 h, int64 src, int32 sx, int32 sy, int32 rop): int32
+extern "GDI32.dll" func DeleteDC(int64 hdc): int32
+
+// Packs 0..255 RGB channels into Win32 COLORREF (0x00BBGGRR)
+func rgb(int32 r, int32 g, int32 b): int32 {
+    return r + g * 256 + b * 65536
+}
+
+func gdi_fill_rect(int64 hdc, int32 x, int32 y, int32 w, int32 h, int32 color) {
+    brush := CreateSolidBrush(color)
+    old := SelectObject(hdc, brush)
+    Rectangle(hdc, x, y, x + w, y + h)
+    SelectObject(hdc, old)
+    DeleteObject(brush)
+}
+
+func gdi_draw_circle(int64 hdc, int32 cx, int32 cy, int32 radius, int32 color) {
+    brush := CreateSolidBrush(color)
+    old := SelectObject(hdc, brush)
+    Ellipse(hdc, cx - radius, cy - radius, cx + radius, cy + radius)
+    SelectObject(hdc, old)
+    DeleteObject(brush)
+}
+
+func gdi_draw_line(int64 hdc, int32 x1, int32 y1, int32 x2, int32 y2, int32 color, int32 width) {
+    // PS_SOLID = 0
+    pen := CreatePen(0, width, color)
+    old := SelectObject(hdc, pen)
+    MoveToEx(hdc, x1, y1, 0)
+    LineTo(hdc, x2, y2)
+    SelectObject(hdc, old)
+    DeleteObject(pen)
+}
+
+func gdi_draw_text(int64 hdc, int32 x, int32 y, string text, int32 color) {
+    // TRANSPARENT = 1
+    SetBkMode(hdc, 1)
+    SetTextColor(hdc, color)
+    TextOutA(hdc, x, y, text, len(text))
+}
+
+func gdi_fill_round_rect(int64 hdc, int32 x, int32 y, int32 w, int32 h, int32 radius, int32 fill_color, int32 border_color) {
+    brush := CreateSolidBrush(fill_color)
+    pen := CreatePen(0, 1, border_color)
+    old_b := SelectObject(hdc, brush)
+    old_p := SelectObject(hdc, pen)
+    RoundRect(hdc, x, y, x + w, y + h, radius, radius)
+    SelectObject(hdc, old_b)
+    SelectObject(hdc, old_p)
+    DeleteObject(brush)
+    DeleteObject(pen)
+}
+
+// Draws antialiased Segoe UI text (weight: 400=Regular, 600=SemiBold, 700=Bold; quality: 5=CLEARTYPE_QUALITY)
+func gdi_draw_segoe(int64 hdc, int32 x, int32 y, string text, int32 size_px, int32 weight, int32 color) {
+    font := CreateFontA(-size_px, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, 5, 0, "Segoe UI")
+    old_f := SelectObject(hdc, font)
+    SetBkMode(hdc, 1)
+    SetTextColor(hdc, color)
+    TextOutA(hdc, x, y, text, len(text))
+    SelectObject(hdc, old_f)
+    DeleteObject(font)
+}
+
+// Formats up to two 64-bit integers with wsprintfA and draws them with ClearType Segoe UI
+func gdi_draw_fmt2(int64 hdc, int32 x, int32 y, string fmt, int64 a, int64 b, int32 size_px, int32 weight, int32 color) {
+    font := CreateFontA(-size_px, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, 5, 0, "Segoe UI")
+    old_f := SelectObject(hdc, font)
+    SetBkMode(hdc, 1)
+    SetTextColor(hdc, color)
+    memory {
+        buf := alloc(64)
+        rect := alloc(16)
+        n := wsprintfA(buf, fmt, a, b)
+        // Pack RECT.left (low 32) and RECT.top (high 32); DT_NOCLIP = 256
+        write(rect, x + y * 4294967296)
+        DrawTextA(hdc, buf, n, rect, 256)
+        free(rect)
+        free(buf)
+    }
+    SelectObject(hdc, old_f)
+    DeleteObject(font)
+}
+
+// Draws a formatted integer with ClearType Segoe UI
+func gdi_draw_int(int64 hdc, int32 x, int32 y, int64 value, int32 size_px, int32 weight, int32 color) {
+    gdi_draw_fmt2(hdc, x, y, "%I64d", value, 0, size_px, weight, color)
+}

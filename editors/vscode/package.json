@@ -1,0 +1,30 @@
+{
+  "name": "nesove",
+  "displayName": "Nesove Language Support",
+  "description": "Syntax highlighting and language configuration for the Nesove programming language (.ns).",
+  "version": "0.2.0",
+  "publisher": "nesove",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "nesove",
+        "aliases": ["Nesove", "nesove"],
+        "extensions": [".ns"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nesove",
+        "scopeName": "source.nesove",
+        "path": "./syntaxes/nesove.tmLanguage.json"
+      }
+    ]
+  }
+}

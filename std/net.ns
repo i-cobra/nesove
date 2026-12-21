@@ -1,0 +1,131 @@
+// Nesove Standard Networking & HTTP Library (std.net)
+// Provides HTTP/HTTPS client helpers (WININET.dll) and Winsock2 TCP/UDP sockets (WS2_32.dll).
+
+// --- WININET.dll (HTTP / HTTPS / Connectivity) ---
+extern "WININET.dll" func InternetGetConnectedState(ref int64 flags, int32 reserved): int32
+extern "WININET.dll" func InternetOpenA(string agent, int32 access_type, int64 proxy, int64 bypass, int32 flags): int64
+extern "WININET.dll" func InternetOpenUrlA(int64 session, string url, int64 headers, int32 hdr_len, int32 flags, int64 ctx): int64
+extern "WININET.dll" func InternetReadFile(int64 handle, ref int64 buf, int32 to_read, ref int64 bytes_read): int32
+extern "WININET.dll" func InternetCloseHandle(int64 handle): int32
+
+// --- WS2_32.dll (Winsock2 TCP / UDP) ---
+extern "WS2_32.dll" func WSAStartup(int32 version, ref int64 wsa_data): int32
+extern "WS2_32.dll" func WSACleanup(): int32
+extern "WS2_32.dll" func socket(int32 af, int32 kind, int32 proto): int64
+extern "WS2_32.dll" func closesocket(int64 sock): int32
+extern "WS2_32.dll" func htons(int32 host_short): int32
+extern "WS2_32.dll" func inet_addr(string cp): int64
+extern "WS2_32.dll" func send(int64 sock, string buf, int32 len_bytes, int32 flags): int32
+extern "WS2_32.dll" func recv(int64 sock, ref int64 buf, int32 len_bytes, int32 flags): int32
+
+// --- HTTP / HTTPS Helpers ---
+
+func net_is_online(): bool {
+    var online: bool = false
+    memory {
+        flags := alloc(8)
+        online = InternetGetConnectedState(flags, 0) != 0
+        free(flags)
+    }
+    return online
+}
+
+// INTERNET_OPEN_TYPE_PRECONFIG = 0
+func http_open_session(string user_agent): int64 {
+    return InternetOpenA(user_agent, 0, 0, 0, 0)
+}
+
+// INTERNET_FLAG_RELOAD = -2147483648 (0x80000000)
+func http_open_url(int64 session, string url): int64 {
+    if session == 0 { return 0 }
+    return InternetOpenUrlA(session, url, 0, 0, -2147483648, 0)
+}
+
+func http_read_bytes(int64 handle, ref int64 buf, int32 max_bytes): int64 {
+    if handle == 0 { return -1 }
+    var got: int64 = -1
+    memory {
+        read_out := alloc(8)
+        if InternetReadFile(handle, buf, max_bytes, read_out) != 0 {
+            got = read(read_out) % 4294967296
+        }
+        free(read_out)
+    }
+    return got
+}
+
+func http_close(int64 handle): bool {
+    if handle == 0 { return false }
+    return InternetCloseHandle(handle) != 0
+}
+
+// Downloads an HTTP/HTTPS URL and returns total bytes received (-1 on failure)
+func http_fetch_size(string url): int64 {
+    sess := http_open_session("Nesove/0.2")
+    if sess == 0 { return -1 }
+    req := http_open_url(sess, url)
+    if req == 0 {
+        http_close(sess)
+        return -1
+    }
+    var total: int64 = 0
+    memory {
+        buf := alloc(4096)
+        while true {
+            n := http_read_bytes(req, buf, 4096)
+            if n <= 0 { break }
+            total += n
+        }
+        free(buf)
+    }
+    http_close(req)
+    http_close(sess)
+    return total
+}
+
+// --- Winsock2 Socket Helpers ---
+
+// Initializes Winsock 2.2 (MAKEWORD(2, 2) = 514; WSADATA = 408 bytes)
+func net_init(): bool {
+    var ok: bool = false
+    memory {
+        wsa := alloc(416)
+        ok = WSAStartup(514, wsa) == 0
+        free(wsa)
+    }
+    return ok
+}
+
+func net_cleanup() {
+    WSACleanup()
+}
+
+// AF_INET = 2, SOCK_STREAM = 1, IPPROTO_TCP = 6
+func net_tcp_socket(): int64 {
+    return socket(2, 1, 6)
+}
+
+// AF_INET = 2, SOCK_DGRAM = 2, IPPROTO_UDP = 17
+func net_udp_socket(): int64 {
+    return socket(2, 2, 17)
+}
+
+func net_close_socket(int64 sock): bool {
+    return closesocket(sock) == 0
+}
+
+func net_htons(int32 port): int32 {
+    return htons(port)
+}
+
+func net_inet_addr(string ipv4): int64 {
+    return inet_addr(ipv4)
+}
+
+func net_send_str(int64 sock, string payload): int32 {
+    return send(sock, payload, len(payload), 0)
+}
+
+func net_recv_bytes(int64 sock, ref int64 buf, int32 max_bytes): int32 {
+    return recv(sock, buf, max_bytes, 0)
+}

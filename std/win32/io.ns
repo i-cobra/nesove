@@ -1,0 +1,39 @@
+// Nesove Windows App Dev Library — Native Win32 File I/O (KERNEL32.dll)
+
+extern "KERNEL32.dll" func CreateFileA(string path, int32 access, int32 share, int64 sec, int32 disp, int32 flags, int64 tmpl): int64
+extern "KERNEL32.dll" func WriteFile(int64 handle, string buf, int32 num_bytes, ref int64 written, int64 overlapped): int32
+extern "KERNEL32.dll" func GetFileSize(int64 handle, int64 high_size): int64
+extern "KERNEL32.dll" func CloseHandle(int64 handle): int32
+
+// Writes a UTF-8/ASCII string to a file (overwriting if it exists).
+// GENERIC_WRITE = 1073741824 (0x40000000), CREATE_ALWAYS = 2, FILE_ATTRIBUTE_NORMAL = 128
+func file_write_text(string path, string content): bool {
+    h := CreateFileA(path, 1073741824, 0, 0, 2, 128, 0)
+    if h == -1 || h == 0 {
+        return false
+    }
+    var ok: bool = false
+    memory {
+        written := alloc(8)
+        res := WriteFile(h, content, len(content), written, 0)
+        ok = res != 0
+        free(written)
+    }
+    CloseHandle(h)
+    return ok
+}
+
+// Returns the byte size of an existing file, or -1 if it cannot be opened.
+// GENERIC_READ = -2147483648 (0x80000000), FILE_SHARE_READ = 1, OPEN_EXISTING = 3
+func file_size(string path): int64 {
+    h := CreateFileA(path, -2147483648, 1, 0, 3, 128, 0)
+    if h == -1 || h == 0 {
+        return -1
+    }
+    sz := GetFileSize(h, 0)
+    CloseHandle(h)
+    if sz == 4294967295 {
+        return -1
+    }
+    return sz
+}

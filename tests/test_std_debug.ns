@@ -1,0 +1,76 @@
+use std.debug
+
+func test_level_names_and_hex() {
+    assert(dbg_level_name(0) == "TRACE")
+    assert(dbg_level_name(1) == "DEBUG")
+    assert(dbg_level_name(2) == "INFO")
+    assert(dbg_level_name(3) == "WARN")
+    assert(dbg_level_name(4) == "ERROR")
+
+    assert(dbg_hex_digit(0) == "0")
+    assert(dbg_hex_digit(10) == "A")
+    assert(dbg_hex_digit(15) == "F")
+    dbg_print_hex32("magic", 3735928559)
+}
+
+func test_inspect_and_checks() {
+    x := dbg_inspect_i32("x", 42)
+    assert_eq(x, 42)
+    y := dbg_inspect_i64("y", 100000)
+    assert(y == 100000)
+    ok := dbg_inspect_bool("ok", true)
+    assert(ok)
+
+    dbg_check(x > 0, "x must be positive")
+    dbg_check_eq(x, 42, "x equals 42")
+    dbg_check_neq(x, 0, "x nonzero")
+    dbg_check_gt(x, 10, "x > 10")
+    dbg_check_lt(x, 100, "x < 100")
+    dbg_check_range(x, 0, 100, "x in [0, 100]")
+    dbg_check_not_null(12345, "valid handle")
+}
+
+func test_perf_counter_and_scope_trace() {
+    var pc: PerfCounter = PerfCounter(0, 0, 0, 0)
+    pc.record(120)
+    pc.record(80)
+    pc.record(250)
+    assert_eq(pc.samples, 3)
+    assert(pc.min_us == 80)
+    assert(pc.max_us == 250)
+    assert(pc.avg_us() == 150)
+    pc.report("sample_bench")
+    pc.reset()
+    assert_eq(pc.samples, 0)
+    assert(pc.avg_us() == 0)
+
+    var tr: ScopeTrace = ScopeTrace(0, 0, true)
+    tr.enter_portable("outer")
+    assert_eq(tr.depth, 1)
+    tr.enter_portable("inner")
+    assert_eq(tr.depth, 2)
+    tr.exit_portable("inner")
+    assert_eq(tr.depth, 1)
+    tr.exit_portable("outer")
+    assert_eq(tr.depth, 0)
+    assert_eq(tr.total_calls, 2)
+}
+
+func test_logger_and_stopwatch_state() {
+    var sw: Stopwatch = Stopwatch(0, 2500, 2, false)
+    assert_eq(sw.laps, 2)
+    assert(sw.elapsed_us() == 2500)
+    assert(sw.elapsed_ms() == 2)
+    sw.reset()
+    assert_eq(sw.laps, 0)
+    assert(sw.elapsed_us() == 0)
+
+    var logger: DebugLogger = DebugLogger(2, 0, 0, 0, false)
+    logger.trace("test", "filtered out")
+    logger.info("test", "hello info")
+    logger.warn("test", "low memory")
+    logger.error("test", "disk full")
+    assert_eq(logger.count, 3)
+    assert_eq(logger.warnings, 1)
+    assert_eq(logger.errors, 1)
+}

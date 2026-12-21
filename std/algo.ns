@@ -1,0 +1,36 @@
+portable func sum_array([int32] arr): int32 {
+    var total: int32 = 0
+    repeat len(arr) as i {
+        total += arr[i]
+    }
+    return total
+}
+
+portable func min_array([int32] arr): int32 {
+    var best: int32 = arr[0]
+    repeat len(arr) as i {
+        if arr[i] < best {
+            best = arr[i]
+        }
+    }
+    return best
+}
+
+portable func max_array([int32] arr): int32 {
+    var best: int32 = arr[0]
+    repeat len(arr) as i {
+        if arr[i] > best {
+            best = arr[i]
+        }
+    }
+    return best
+}
+
+portable func contains([int32] arr, int32 target): bool {
+    repeat len(arr) as i {
+        if arr[i] == target {
+            return true
+        }
+    }
+    return false
+}

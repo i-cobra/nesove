@@ -1,0 +1,144 @@
+// Nesove Standard File I/O Library (std.io)
+// High-level file/directory helpers and handle-based streaming I/O via KERNEL32.dll.
+
+extern "KERNEL32.dll" func CreateFileA(string path, int32 access, int32 share, int64 sec, int32 disp, int32 flags, int64 tmpl): int64
+extern "KERNEL32.dll" func ReadFile(int64 handle, ref int64 buf, int32 num_bytes, ref int64 bytes_read, int64 overlapped): int32
+extern "KERNEL32.dll" func WriteFile(int64 handle, string buf, int32 num_bytes, ref int64 written, int64 overlapped): int32
+extern "KERNEL32.dll" func SetFilePointer(int64 handle, int32 dist, int64 high_dist, int32 method): int64
+extern "KERNEL32.dll" func FlushFileBuffers(int64 handle): int32
+extern "KERNEL32.dll" func GetFileSize(int64 handle, int64 high_size): int64
+extern "KERNEL32.dll" func CloseHandle(int64 handle): int32
+extern "KERNEL32.dll" func CreateDirectoryA(string path, int64 sec_attr): int32
+extern "KERNEL32.dll" func RemoveDirectoryA(string path): int32
+extern "KERNEL32.dll" func DeleteFileA(string path): int32
+extern "KERNEL32.dll" func CopyFileA(string src, string dst, int32 fail_if_exists): int32
+extern "KERNEL32.dll" func MoveFileA(string src, string dst): int32
+extern "KERNEL32.dll" func GetFileAttributesA(string path): int64
+
+// --- Handle-based streaming API ---
+
+func io_is_valid_handle(int64 h): bool {
+    return h != 0 && h != -1
+}
+
+// Opens or creates a file for writing (truncates existing).
+// GENERIC_WRITE = 1073741824, CREATE_ALWAYS = 2, FILE_ATTRIBUTE_NORMAL = 128
+func io_open_write(string path): int64 {
+    return CreateFileA(path, 1073741824, 0, 0, 2, 128, 0)
+}
+
+// Opens or creates a file and seeks to the end for appending.
+// OPEN_ALWAYS = 4, FILE_END = 2
+func io_open_append(string path): int64 {
+    h := CreateFileA(path, 1073741824, 1, 0, 4, 128, 0)
+    if io_is_valid_handle(h) {
+        SetFilePointer(h, 0, 0, 2)
+    }
+    return h
+}
+
+// Opens an existing file for reading.
+// GENERIC_READ = -2147483648, FILE_SHARE_READ = 1, OPEN_EXISTING = 3
+func io_open_read(string path): int64 {
+    return CreateFileA(path, -2147483648, 1, 0, 3, 128, 0)
+}
+
+// Writes a string to an open file handle and returns bytes written (-1 on error).
+func io_write_str(int64 handle, string text): int64 {
+    if !io_is_valid_handle(handle) {
+        return -1
+    }
+    var count: int64 = -1
+    memory {
+        written := alloc(8)
+        if WriteFile(handle, text, len(text), written, 0) != 0 {
+            count = read(written) % 4294967296
+        }
+        free(written)
+    }
+    return count
+}
+
+// Reads up to max_bytes into a memory buffer and returns bytes read (-1 on error).
+func io_read_bytes(int64 handle, ref int64 buf, int32 max_bytes): int64 {
+    if !io_is_valid_handle(handle) {
+        return -1
+    }
+    var count: int64 = -1
+    memory {
+        got := alloc(8)
+        if ReadFile(handle, buf, max_bytes, got, 0) != 0 {
+            count = read(got) % 4294967296
+        }
+        free(got)
+    }
+    return count
+}
+
+func io_flush(int64 handle): bool {
+    if !io_is_valid_handle(handle) { return false }
+    return FlushFileBuffers(handle) != 0
+}
+
+func io_close(int64 handle): bool {
+    if !io_is_valid_handle(handle) { return false }
+    return CloseHandle(handle) != 0
+}
+
+// --- High-level file & directory helpers ---
+
+func io_write_text(string path, string content): bool {
+    h := io_open_write(path)
+    if !io_is_valid_handle(h) { return false }
+    n := io_write_str(h, content)
+    io_close(h)
+    return n == len(content)
+}
+
+func io_append_text(string path, string content): bool {
+    h := io_open_append(path)
+    if !io_is_valid_handle(h) { return false }
+    n := io_write_str(h, content)
+    io_close(h)
+    return n == len(content)
+}
+
+func io_file_size(string path): int64 {
+    h := io_open_read(path)
+    if !io_is_valid_handle(h) { return -1 }
+    sz := GetFileSize(h, 0)
+    io_close(h)
+    if sz == 4294967295 { return -1 }
+    return sz
+}
+
+func io_exists(string path): bool {
+    attr := GetFileAttributesA(path)
+    return attr != -1 && attr != 4294967295
+}
+
+func io_is_dir(string path): bool {
+    attr := GetFileAttributesA(path)
+    if attr == -1 || attr == 4294967295 { return false }
+    return (attr / 16) % 2 == 1
+}
+
+func io_mkdir(string path): bool {
+    return CreateDirectoryA(path, 0) != 0
+}
+
+func io_rmdir(string path): bool {
+    return RemoveDirectoryA(path) != 0
+}
+
+func io_copy(string src, string dst): bool {
+    return CopyFileA(src, dst, 0) != 0
+}
+
+func io_move(string src, string dst): bool {
+    return MoveFileA(src, dst) != 0
+}
+
+func io_delete(string path): bool {
+    return DeleteFileA(path) != 0
+}

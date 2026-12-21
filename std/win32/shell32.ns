@@ -1,0 +1,38 @@
+// Nesove Windows App Dev Library — SHELL32.dll, Clipboard, Sound & Virtual Keys
+
+use std.win32.user32
+
+extern "SHELL32.dll" func ShellExecuteA(int64 hwnd, string op, string file, int64 params, int64 dir, int32 show_cmd): int64
+
+// Opens a URL, document, folder, or executable with the default Windows handler (SW_SHOWNORMAL = 1)
+func shell_open(string target): bool {
+    return ShellExecuteA(0, "open", target, 0, 0, 1) > 32
+}
+
+// Clipboard helpers (CF_TEXT = 1)
+func clipboard_has_text(): bool {
+    return IsClipboardFormatAvailable(1) != 0
+}
+
+func clipboard_clear(): bool {
+    if OpenClipboard(0) == 0 {
+        return false
+    }
+    ok := EmptyClipboard() != 0
+    CloseClipboard()
+    return ok
+}
+
+// Plays the default Windows notification chime (MB_OK = 0)
+func win_notify_sound() {
+    MessageBeep(0)
+}
+
+// Common Win32 Virtual-Key codes
+func vk_escape(): int32 { return 27 }
+func vk_enter(): int32  { return 13 }
+func vk_space(): int32  { return 32 }
+func vk_left(): int32   { return 37 }
+func vk_up(): int32     { return 38 }
+func vk_right(): int32  { return 39 }
+func vk_down(): int32   { return 40 }

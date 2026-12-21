@@ -1,0 +1,84 @@
+portable func iabs(int32 x): int32 {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+
+portable func min(int32 a, int32 b): int32 {
+    if a < b {
+        return a
+    }
+    return b
+}
+
+portable func max(int32 a, int32 b): int32 {
+    if a > b {
+        return a
+    }
+    return b
+}
+
+portable func clamp(int32 x, int32 lo, int32 hi): int32 {
+    if x < lo {
+        return lo
+    }
+    if x > hi {
+        return hi
+    }
+    return x
+}
+
+portable func ipow(int32 base, int32 exp): int32 {
+    var result: int32 = 1
+    var b: int32 = base
+    var e: int32 = exp
+    while e > 0 {
+        if e % 2 == 1 {
+            result *= b
+        }
+        b *= b
+        e /= 2
+    }
+    return result
+}
+
+portable func gcd(int32 a, int32 b): int32 {
+    var x: int32 = iabs(a)
+    var y: int32 = iabs(b)
+    while y != 0 {
+        t := x % y
+        x = y
+        y = t
+    }
+    return x
+}
+
+portable func lcm(int32 a, int32 b): int32 {
+    if a == 0 || b == 0 {
+        return 0
+    }
+    return iabs(a / gcd(a, b) * b)
+}
+
+portable func is_even(int32 x): bool {
+    return x % 2 == 0
+}
+
+portable func is_odd(int32 x): bool {
+    return x % 2 != 0
+}
+
+portable func fib(int32 n): int32 {
+    if n <= 1 {
+        return n
+    }
+    var a: int32 = 0
+    var b: int32 = 1
+    repeat n - 1 as _i {
+        next := a + b
+        a = b
+        b = next
+    }
+    return b
+}

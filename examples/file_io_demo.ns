@@ -1,0 +1,38 @@
+use std.io
+
+entry {
+    path := "nesove_io_demo.txt"
+    copy_path := "nesove_io_demo_copy.txt"
+    moved_path := "nesove_io_demo_moved.txt"
+
+    // 1. Write & append text
+    assert(io_write_text(path, "Hello, Nesove!\n"))
+    assert(io_append_text(path, "Line 2: File I/O works!\n"))
+    sz := io_file_size(path)
+    print("Written size: {sz} bytes")
+    assert_eq(sz, 39)
+
+    // 2. Streaming read via handle
+    h := io_open_read(path)
+    assert(io_is_valid_handle(h))
+    memory {
+        buf := alloc(64)
+        got := io_read_bytes(h, buf, 64)
+        print("Read back: {got} bytes")
+        assert_eq(got, 39)
+        free(buf)
+    }
+    assert(io_close(h))
+
+    // 3. Copy, move & delete
+    assert(io_copy(path, copy_path))
+    assert(io_exists(copy_path))
+    assert(io_move(copy_path, moved_path))
+    assert(!io_exists(copy_path))
+    assert(io_exists(moved_path))
+    assert(io_delete(path))
+    assert(io_delete(moved_path))
+    assert(!io_exists(path))
+
+    print("std.io OK")
+}

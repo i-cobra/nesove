@@ -1,0 +1,46 @@
+data Vec2 {
+    int32 x
+    int32 y
+}
+
+func test_records_and_mutation() {
+    v := Vec2(3, 4)
+    assert_eq(v.x, 3)
+    assert_eq(v.y, 4)
+    v.x += 7
+    assert_eq(v.x, 10)
+}
+
+func test_loops_break_continue() {
+    var acc: int32 = 0
+    repeat 10 as i {
+        if i % 2 == 0 {
+            continue
+        }
+        if i > 7 {
+            break
+        }
+        acc += i
+    }
+    assert_eq(acc, 16)
+}
+
+func test_memory_ref_and_heap() {
+    var x: int32 = 10
+    p := ref x
+    memory {
+        write(p, 99)
+        assert_eq(read(p), 99)
+        buf := alloc(8)
+        write(buf, 1234)
+        assert_eq(read(buf), 1234)
+        free(buf)
+    }
+    assert_eq(x, 99)
+}
+
+func test_string_interpolation() {
+    n := 7
+    s := "val={n * 6}"
+    assert_eq(s, "val=42")
+}

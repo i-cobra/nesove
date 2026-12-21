@@ -1,0 +1,150 @@
+// Nesove Studio — Modern Interactive Windows 11 Dashboard App (OOP Component Architecture)
+// Build: .\nsc.exe examples\win32_modern_app\main.ns --emit=native -o win32_modern_app.exe
+
+use std.win32.app
+use components
+use sidebar
+use page_overview
+use page_perf
+use page_custom
+use page_about
+use page_files
+use page_tools
+use page_settings
+
+func render_frame(int64 hwnd, AppState st, ThemePalette pal, int32 mx, int32 my) {
+    win_dc := GetDC(hwnd)
+    if win_dc == 0 {
+        return
+    }
+    hdc := CreateCompatibleDC(win_dc)
+    bmp := CreateCompatibleBitmap(win_dc, 860, 540)
+    old_bmp := SelectObject(hdc, bmp)
+
+    pal.apply(st.dark_mode, st.accent_idx)
+    render_chrome(hdc, st, pal, mx, my)
+
+    if st.tab == 0 { render_overview_page(hdc, st, pal, mx, my) }
+    if st.tab == 1 { render_perf_page(hdc, st, pal) }
+    if st.tab == 2 { render_custom_page(hdc, st, pal) }
+    if st.tab == 3 { render_about_page(hdc, pal, mx, my) }
+    if st.tab == 4 { render_files_page(hdc, pal, mx, my) }
+    if st.tab == 5 { render_tools_page(hdc, pal, mx, my) }
+    if st.tab == 6 { render_settings_page(hdc, st, pal) }
+
+    // Atomic BitBlt to window (SRCCOPY = 13369376) — zero flicker
+    BitBlt(win_dc, 0, 0, 860, 540, hdc, 0, 0, 13369376)
+
+    SelectObject(hdc, old_bmp)
+    DeleteObject(bmp)
+    DeleteDC(hdc)
+    ReleaseDC(hwnd, win_dc)
+}
+
+entry {
+    hwnd := ui_create_window("Nesove Studio — Fluent Win32 Dashboard", 0, 0, 860, 540)
+    if hwnd == 0 {
+        msg_error("Nesove UI", "Failed to create window")
+        return
+    }
+    ui_center_window(hwnd, 860, 540)
+    dwm_set_dark_titlebar(hwnd, true)
+    dwm_set_rounded_corners(hwnd)
+
+    st  := AppState(0, true, false, false, true, false, 0, 55, 0, 0)
+    pal := ThemePalette(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+    var prev_down: bool = false
+    var prev_t: bool = false
+    var prev_sp: bool = false
+
+    while ui_is_open(hwnd) {
+        app_pump_events()
+        if !ui_is_open(hwnd) { break }
+        if is_key_down(vk_escape()) { break }
+
+        // Keyboard shortcuts: 1-7, T, Space
+        if is_key_down(49) { st.tab = 0 }
+        if is_key_down(50) { st.tab = 1 }
+        if is_key_down(51) { st.tab = 2 }
+        if is_key_down(52) { st.tab = 3 }
+        if is_key_down(53) { st.tab = 4 }
+        if is_key_down(54) { st.tab = 5 }
+        if is_key_down(55) { st.tab = 6 }
+
+        t_now := is_key_down(84)
+        if t_now && !prev_t { st.toggle_theme(hwnd) }
+        prev_t = t_now
+
+        sp_now := is_key_down(vk_space())
+        if sp_now && !prev_sp { st.toggle_pause() }
+        prev_sp = sp_now
+
+        mx := mouse_client_x(hwnd)
+        my := mouse_client_y(hwnd)
+        down := mouse_left_down()
+        clicked := down && !prev_down
+        prev_down = down
+
+        if down && st.tab == 0 && point_in_rect(mx, my, 240, 372, 576, 36) {
+            st.speed_pct = ((mx - 248) * 100) / 560
+            if st.speed_pct < 5 { st.speed_pct = 5 }
+            if st.speed_pct > 100 { st.speed_pct = 100 }
+        }
+
+        if clicked {
+            if point_in_rect(mx, my, 14, 86,  172, 36) { st.tab = 0 }
+            if point_in_rect(mx, my, 14, 128, 172, 36) { st.tab = 1 }
+            if point_in_rect(mx, my, 14, 170, 172, 36) { st.tab = 2 }
+            if point_in_rect(mx, my, 14, 212, 172, 36) { st.tab = 3 }
+            if point_in_rect(mx, my, 14, 254, 172, 36) { st.tab = 4 }
+            if point_in_rect(mx, my, 14, 296, 172, 36) { st.tab = 5 }
+            if point_in_rect(mx, my, 14, 338, 172, 36) { st.tab = 6 }
+
+            if point_in_rect(mx, my, 130, 416, 54, 32) { st.toggle_topmost(hwnd) }
+            if point_in_rect(mx, my, 706, 24, 126, 34) { st.toggle_theme(hwnd) }
+
+            if st.tab == 0 && point_in_rect(mx, my, 228, 438, 148, 38) { st.toggle_pause() }
+            if st.tab == 0 && point_in_rect(mx, my, 392, 438, 168, 38) { st.export_report() }
+            if st.tab == 0 && point_in_rect(mx, my, 576, 438, 136, 38) { st.notify() }
+
+            if st.tab == 2 {
+                repeat 5 as i {
+                    if point_in_rect(mx, my, 248 + i * 114, 152, 96, 90) { st.accent_idx = i }
+                }
+            }
+
+            if st.tab == 3 && point_in_rect(mx, my, 228, 396, 174, 38) { st.notify() }
+
+            if st.tab == 4 && point_in_rect(mx, my, 248, 408, 172, 38) { st.export_report() }
+            if st.tab == 4 && point_in_rect(mx, my, 436, 408, 172, 38) {
+                fs_delete("nesove_report.txt")
+                st.exported = false
+            }
+            if st.tab == 4 && point_in_rect(mx, my, 624, 408, 184, 38) { shell_open(".") }
+
+            if st.tab == 5 && point_in_rect(mx, my, 248, 384, 174, 38) { clipboard_clear() }
+            if st.tab == 5 && point_in_rect(mx, my, 438, 384, 168, 38) { win_flash(hwnd) }
+            if st.tab == 5 && point_in_rect(mx, my, 622, 384, 186, 38) {
+                app_info("Nesove Studio", "Running natively on Windows x86-64 via nsc!")
+            }
+
+            if st.tab == 6 && point_in_rect(mx, my, 750, 124, 56, 36) { st.toggle_theme(hwnd) }
+            if st.tab == 6 && point_in_rect(mx, my, 750, 200, 56, 36) { st.toggle_topmost(hwnd) }
+            if st.tab == 6 && point_in_rect(mx, my, 750, 276, 56, 36) { st.toggle_pause() }
+            if st.tab == 6 && point_in_rect(mx, my, 750, 352, 56, 36) { st.sound_on = !st.sound_on }
+        }
+
+        st.ram_pct = sys_memory_load()
+        render_frame(hwnd, st, pal, mx, my)
+        st.step()
+
+        var delay: int32 = 65 - (st.speed_pct * 50) / 100
+        if delay < 15 { delay = 15 }
+        win_sleep(delay)
+    }
+
+    if ui_is_open(hwnd) {
+        DestroyWindow(hwnd)
+    }
+}

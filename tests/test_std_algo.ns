@@ -1,0 +1,15 @@
+use std.algo
+
+func test_array_aggregations() {
+    nums := [14, -3, 27, 8, 19]
+    assert_eq(sum_array(nums), 65)
+    assert_eq(min_array(nums), -3)
+    assert_eq(max_array(nums), 27)
+}
+
+func test_contains() {
+    nums := [4, 8, 15, 16, 23, 42]
+    assert(contains(nums, 15))
+    assert(contains(nums, 42))
+    assert(!contains(nums, 99))
+}

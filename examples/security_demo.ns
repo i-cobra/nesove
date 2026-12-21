@@ -1,0 +1,58 @@
+use std.security
+
+entry {
+    print("=== Nesove std.security Demo ===")
+
+    // 1. OS Cryptographic Randomness (Windows CNG BCRYPT.dll)
+    r1 := sec_random_u63()
+    r2 := sec_random_u63()
+    dice := sec_random_range(1, 6)
+    print("CSPRNG u63 #1: {r1}")
+    print("CSPRNG u63 #2: {r2}")
+    print("CSPRNG dice [1..6]: {dice}")
+
+    // 2. Session Token with TTL & Revocation
+    var tok: SecureToken = SecureToken(0, 0, 0, 0, true)
+    tok.generate(60000)
+    now := GetTickCount64()
+    valid := tok.is_valid(now)
+    print("SecureToken generated: valid={valid} hi={tok.hi}")
+    tok.revoke()
+    valid_after := tok.is_valid(now)
+    print("SecureToken after revoke: valid={valid_after}")
+
+    // 3. Authenticated SecretBox with Tamper Detection
+    key := sec_random_u63()
+    nonce := sec_random_u63()
+    var box: SecretBox = SecretBox(key, nonce, 0, 0, false)
+    box.seal(133742)
+    ok_verify := box.verify()
+    plain := box.open()
+    print("SecretBox verified={ok_verify}, decrypted={plain}")
+    box.ciphertext += 1
+    tampered_ok := box.verify()
+    print("SecretBox after tamper: verified={tampered_ok}")
+    box.wipe()
+
+    // 4. Rate Limiter & Access Policy
+    var rl: RateLimiter = RateLimiter(2, 2, 1, 0, 0)
+    a1 := rl.allow()
+    a2 := rl.allow()
+    a3 := rl.allow()
+    print("RateLimiter (cap=2): req1={a1} req2={a2} req3={a3} denied={rl.denied_count}")
+
+    var pol: AccessPolicy = AccessPolicy(true, false, false, false, 0, 0)
+    r_ok := pol.check_read()
+    w_ok := pol.check_write()
+    print("AccessPolicy (read-only): read={r_ok} write={w_ok} denials={pol.denials}")
+
+    // 5. Secure Memory Zeroization
+    memory {
+        secret_buf := alloc(8)
+        write(secret_buf, 999888777)
+        sec_zero_mem(secret_buf, 1)
+        after_zero := read(secret_buf)
+        print("Memory after sec_zero_mem: {after_zero}")
+        free(secret_buf)
+    }
+}

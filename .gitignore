@@ -32,6 +32,7 @@ cmake-build-*/
 examples/*.c
 examples/*.cpp
 examples/*.js
+examples/*.py
 
 # IDE and editor files
 .vscode/

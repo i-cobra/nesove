@@ -42,18 +42,22 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          g++ -std=c++23 -O2 -Wall -Wextra -static `
-            src/main.cpp src/lexer.cpp src/parser.cpp src/sema.cpp `
-            src/emit_c.cpp src/emit_cpp.cpp src/emit_js.cpp src/emit_native.cpp `
+          g++ -std=c++23 -O2 -Wall -Wextra -static -Isrc `
+            src/main.cpp `
+            src/frontend/lexer.cpp src/frontend/parser.cpp src/frontend/sema.cpp `
+            src/middle/opt.cpp src/middle/nir.cpp `
+            src/backend/emit_c.cpp src/backend/emit_cpp.cpp src/backend/emit_js.cpp src/backend/emit_py.cpp src/backend/emit_wasm.cpp src/backend/emit_native.cpp src/tools/fmt.cpp src/tools/interp.cpp src/tools/lsp.cpp `
             -o nsc.exe
 
       - name: Build nsc (Linux / macOS)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          g++ -std=c++23 -O2 -Wall -Wextra \
-            src/main.cpp src/lexer.cpp src/parser.cpp src/sema.cpp \
-            src/emit_c.cpp src/emit_cpp.cpp src/emit_js.cpp src/emit_native.cpp \
+          g++ -std=c++23 -O2 -Wall -Wextra -Isrc \
+            src/main.cpp \
+            src/frontend/lexer.cpp src/frontend/parser.cpp src/frontend/sema.cpp \
+            src/middle/opt.cpp src/middle/nir.cpp \
+            src/backend/emit_c.cpp src/backend/emit_cpp.cpp src/backend/emit_js.cpp src/backend/emit_py.cpp src/backend/emit_wasm.cpp src/backend/emit_native.cpp src/tools/fmt.cpp src/tools/interp.cpp src/tools/lsp.cpp \
             -o nsc
 
       - name: Smoke test (Windows)
@@ -82,7 +86,7 @@ jobs:
           $stage = "nsc-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item nsc.exe, README.md $stage
-          Copy-Item -Recurse examples $stage
+          Copy-Item -Recurse examples, std $stage
           Compress-Archive -Path $stage -DestinationPath "$stage.zip"
 
       - name: Package archive (Linux / macOS)
@@ -92,7 +96,7 @@ jobs:
           stage="nsc-${{ matrix.target }}"
           mkdir -p "$stage"
           cp nsc README.md "$stage/"
-          cp -r examples "$stage/"
+          cp -r examples std "$stage/"
           tar -czf "$stage.tar.gz" "$stage"
 
       - name: Upload artifact

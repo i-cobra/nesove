@@ -1,0 +1,27 @@
+use std.win32.app
+
+entry {
+    hwnd := ui_create_window("Nesove GDI & UI Demo", 0, 0, 560, 380)
+    if hwnd == 0 {
+        msg_error("Error", "Failed to create window")
+        return
+    }
+    ui_center_window(hwnd, 560, 380)
+    ui_add_label(hwnd, "Nesove Native Win32 App SDK", 20, 16, 300, 24)
+    ui_add_textbox(hwnd, "Type here...", 20, 48, 220, 26, 101)
+    ui_add_checkbox(hwnd, "Enable hardware mode", 20, 84, 200, 24, 102)
+    ui_add_button(hwnd, "Action", 20, 118, 110, 32, 103)
+
+    // Draw 2D GDI shapes directly on the window DC
+    hdc := GetDC(hwnd)
+    if hdc != 0 {
+        gdi_fill_rect(hdc, 280, 48, 220, 140, rgb(30, 41, 59))
+        gdi_draw_circle(hdc, 390, 118, 48, rgb(56, 189, 248))
+        gdi_draw_line(hdc, 280, 210, 500, 210, rgb(34, 197, 94), 3)
+        gdi_draw_text(hdc, 280, 224, "Rendered with GDI32", rgb(15, 23, 42))
+        ReleaseDC(hwnd, hdc)
+    }
+
+    win_sleep(2500)
+    DestroyWindow(hwnd)
+}

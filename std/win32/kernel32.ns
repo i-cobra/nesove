@@ -1,0 +1,29 @@
+// Nesove Windows App Dev Library — KERNEL32.dll bindings & helpers
+
+extern "KERNEL32.dll" func GetTickCount64(): int64
+extern "KERNEL32.dll" func Sleep(int32 ms): void
+extern "KERNEL32.dll" func Beep(int32 freq, int32 duration): int32
+extern "KERNEL32.dll" func GetCurrentProcessId(): int32
+extern "KERNEL32.dll" func GetModuleHandleA(int64 name): int64
+extern "KERNEL32.dll" func LoadLibraryA(string dll_name): int64
+extern "KERNEL32.dll" func GetProcAddress(int64 hmod, string proc_name): int64
+
+func win_ticks(): int64 {
+    return GetTickCount64()
+}
+
+func win_sleep(int32 ms) {
+    Sleep(ms)
+}
+
+func win_beep(int32 freq, int32 duration_ms): bool {
+    return Beep(freq, duration_ms) != 0
+}
+
+func win_pid(): int32 {
+    return GetCurrentProcessId()
+}
+
+func win_module_handle(): int64 {
+    return GetModuleHandleA(0)
+}

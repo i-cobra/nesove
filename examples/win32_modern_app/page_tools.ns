@@ -1,0 +1,41 @@
+// Tab 5: System Tools — Registry, Clipboard, WINMM Timer & Window Utilities
+
+use std.win32.app
+use components
+
+func render_tools_page(int64 hdc, ThemePalette pal, int32 mx, int32 my) {
+    hdr := PageHeader("System Tools", "ADVAPI32 Registry, USER32 Clipboard & WINMM Multimedia APIs")
+    hdr.draw(hdc, pal)
+
+    fluent_card(hdc, 228, 96, 604, 210, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 114, "Live OS Diagnostics", 17, 600, pal.text)
+
+    gdi_draw_segoe(hdc, 248, 156, "Registry HKCU\\Software", 15, 500, pal.text)
+    if reg_key_exists(reg_hkcu(), "Software") {
+        fluent_badge(hdc, 684, 152, 126, 26, "Accessible", pal.bg, pal.accent2)
+    } else {
+        fluent_badge(hdc, 684, 152, 126, 26, "Denied", pal.bg, pal.warn)
+    }
+
+    gdi_draw_segoe(hdc, 248, 202, "Windows Clipboard Text", 15, 500, pal.text)
+    if clipboard_has_text() {
+        fluent_badge(hdc, 684, 198, 126, 26, "Has Text", pal.bg, pal.accent)
+    } else {
+        fluent_badge(hdc, 684, 198, 126, 26, "Empty", pal.bg, pal.muted)
+    }
+
+    gdi_draw_segoe(hdc, 248, 248, "WINMM Multimedia Clock", 15, 500, pal.text)
+    gdi_draw_fmt2(hdc, 646, 248, "%I64d ms", win_time_ms(), 0, 15, 600, pal.accent)
+
+    fluent_card(hdc, 228, 326, 604, 146, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 344, "Interactive Win32 Utilities", 16, 600, pal.text)
+
+    b1 := UiButton(248, 384, 174, 38, "Clear Clipboard")
+    b1.draw(hdc, pal, mx, my, pal.bg, pal.accent, pal.accent)
+
+    b2 := UiButton(438, 384, 168, 38, "Flash Taskbar")
+    b2.draw(hdc, pal, mx, my, pal.bg, pal.border, pal.text)
+
+    b3 := UiButton(622, 384, 186, 38, "Show Info Dialog")
+    b3.draw(hdc, pal, mx, my, pal.bg, pal.accent2, pal.accent2)
+}

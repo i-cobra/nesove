@@ -1,0 +1,48 @@
+// Tab 0: System Overview — built with PageHeader, StatCard & UiButton components
+
+use std.win32.app
+use components
+
+func render_overview_page(int64 hdc, AppState st, ThemePalette pal, int32 mx, int32 my) {
+    hdr := PageHeader("System Overview", "Real-time Windows telemetry compiled directly by nsc")
+    hdr.draw(hdc, pal)
+
+    c1 := StatCard(228, 96, 190, 118, "DISPLAY")
+    c1.draw_pair(hdc, pal, "%I64dx%I64d", screen_width(), screen_height(), "Primary Monitor", pal.accent)
+
+    c2 := StatCard(434, 96, 190, 118, "MEMORY LOAD")
+    c2.draw_metric_bar(hdc, pal, st.ram_pct, pal.accent2)
+
+    c3 := StatCard(640, 96, 192, 118, "UPTIME (SEC)")
+    c3.draw_shell(hdc, pal)
+    gdi_draw_int(hdc, 656, 136, win_ticks() / 1000, 22, 700, pal.text)
+    gdi_draw_fmt2(hdc, 656, 178, "PID %I64d", win_pid(), 0, 12, 500, pal.muted)
+
+    fluent_card(hdc, 228, 232, 604, 186, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 250, "Live Telemetry Pipeline", 18, 600, pal.text)
+    fluent_badge(hdc, 686, 248, 124, 26, "Native x64", pal.bg, pal.accent2)
+
+    pct := (st.tick * 2) % 101
+    fluent_progress(hdc, 248, 294, 560, 18, pct, pal.bg, pal.accent, pal.border)
+    gdi_draw_fmt2(hdc, 248, 322, "Pipeline: %I64d%%   |   Frame #%I64d", pct, st.tick, 13, 500, pal.muted)
+
+    gdi_draw_fmt2(hdc, 248, 354, "Animation Speed: %I64d%%   (drag slider)", st.speed_pct, 0, 13, 600, pal.text)
+    fluent_slider(hdc, 248, 380, 560, st.speed_pct, pal.bg, pal.accent, pal.knob)
+
+    if st.paused {
+        b_pause := UiButton(228, 438, 148, 38, "Resume Live")
+        b_pause.draw(hdc, pal, mx, my, pal.card, pal.accent2, pal.accent2)
+    } else {
+        b_pause := UiButton(228, 438, 148, 38, "Pause Live")
+        b_pause.draw(hdc, pal, mx, my, pal.card, pal.accent, pal.accent)
+    }
+    b_exp := UiButton(392, 438, 168, 38, "Export Report")
+    b_exp.draw(hdc, pal, mx, my, pal.card, pal.border, pal.text)
+
+    b_chime := UiButton(576, 438, 136, 38, "Play Chime")
+    b_chime.draw(hdc, pal, mx, my, pal.card, pal.border, pal.text)
+
+    if st.exported {
+        fluent_badge(hdc, 724, 443, 108, 28, "Saved!", pal.card, pal.accent2)
+    }
+}

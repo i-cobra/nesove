@@ -1,0 +1,27 @@
+// Tab 1: Live Performance — 15-band Equalizer & RAM Gauge
+
+use std.win32.app
+use components
+
+func render_perf_page(int64 hdc, AppState st, ThemePalette pal) {
+    hdr := PageHeader("Live Performance", "Double-buffered 15-band visualizer + real Windows RAM gauge")
+    hdr.draw(hdc, pal)
+
+    fluent_card(hdc, 228, 96, 604, 380, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 114, "Core Activity Equalizer", 17, 600, pal.text)
+    gdi_draw_fmt2(hdc, 670, 116, "RAM: %I64d%%", st.ram_pct, 0, 15, 600, pal.accent2)
+
+    repeat 15 as i {
+        phase := (st.tick + i * 5) % 40
+        var level: int32 = phase
+        if level > 20 { level = 40 - level }
+        bh := 34 + level * 12
+        bx := 252 + i * 37
+        by := 446 - bh
+        if i % 2 == 0 {
+            gdi_fill_round_rect(hdc, bx, by, 24, bh, 6, pal.accent, pal.accent)
+        } else {
+            gdi_fill_round_rect(hdc, bx, by, 24, bh, 6, pal.accent2, pal.accent2)
+        }
+    }
+}

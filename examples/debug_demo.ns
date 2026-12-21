@@ -1,0 +1,59 @@
+use std.debug
+
+entry {
+    print("=== Nesove std.debug Full Diagnostics Demo ===")
+    pid := dbg_pid()
+    tid := dbg_tid()
+    attached := dbg_is_attached()
+    freq := dbg_qpc_freq()
+    print("PID={pid} | TID={tid} | Debugger={attached} | QPC Freq={freq} Hz")
+
+    var logger: DebugLogger = DebugLogger(1, 0, 0, 0, true)
+    logger.trace("init", "filtered out because min_level=1")
+    logger.info("init", "Starting diagnostics & benchmark...")
+
+    // Hex & value inspection
+    ans := dbg_inspect_i32("answer", 6 * 7)
+    dbg_print_hex32("color_accent", 16734003)
+    dbg_check_eq(ans, 42, "answer check")
+    dbg_check_gt(ans, 0, "answer positive")
+    dbg_check_range(ans, 1, 100, "answer bounds")
+
+    // Nested ScopeTrace with microsecond QPC timing
+    var tr: ScopeTrace = ScopeTrace(0, 0, true)
+    t_outer := tr.enter("pipeline")
+    t_inner := tr.enter("compute_sum")
+
+    var sw: Stopwatch = Stopwatch(0, 0, 0, false)
+    var bench: PerfCounter = PerfCounter(0, 0, 0, 0)
+    var run: int32 = 0
+    while run < 5 {
+        sw.start()
+        var acc: int64 = 0
+        var i: int64 = 0
+        while i < 200000 {
+            acc += i
+            i += 1
+        }
+        dt := sw.stop()
+        bench.record(dt)
+        run += 1
+    }
+
+    tr.exit("compute_sum", t_inner)
+    tr.exit("pipeline", t_outer)
+
+    sw.report("total_5_runs")
+    bench.report("sum_200k")
+
+    // Raw memory inspection
+    memory {
+        buf := alloc(8)
+        write(buf, 987654321)
+        dbg_mem_dump(buf, 1)
+        free(buf)
+    }
+
+    logger.warn("perf", "Simulated warning event")
+    logger.summary()
+}

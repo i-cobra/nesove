@@ -1,0 +1,79 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Nesove",
+  "scopeName": "source.nesove",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#builtins" },
+    { "include": "#numbers" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.nesove", "match": "//.*$" },
+        { "name": "comment.block.nesove", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.nesove",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        { "name": "constant.character.escape.nesove", "match": "\\\\." },
+        {
+          "name": "meta.interpolation.nesove",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [{ "include": "$self" }]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.nesove",
+          "match": "\\b(if|else|while|repeat|as|break|continue|return|memory)\\b"
+        },
+        {
+          "name": "keyword.declaration.nesove",
+          "match": "\\b(use|func|portable|extern|entry|data|class|self|val|var|ref)\\b"
+        },
+        {
+          "name": "constant.language.boolean.nesove",
+          "match": "\\b(true|false)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.nesove",
+          "match": "\\b(void|bool|string|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float32|float64)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.nesove",
+          "match": "\\b(print|len|alloc|free|read|write|assert|assert_eq)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.float.nesove", "match": "\\b[0-9]+\\.[0-9]+\\b" },
+        { "name": "constant.numeric.integer.nesove", "match": "\\b[0-9]+\\b" }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        { "name": "entity.name.function.nesove", "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*(?=\\s*\\()" }
+      ]
+    }
+  }
+}

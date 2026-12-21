@@ -1,0 +1,48 @@
+// Nesove Windows App Dev Library — Win32 File System & Console Helpers (KERNEL32.dll)
+
+extern "KERNEL32.dll" func CreateDirectoryA(string path, int64 sec_attr): int32
+extern "KERNEL32.dll" func RemoveDirectoryA(string path): int32
+extern "KERNEL32.dll" func DeleteFileA(string path): int32
+extern "KERNEL32.dll" func CopyFileA(string src, string dst, int32 fail_if_exists): int32
+extern "KERNEL32.dll" func MoveFileA(string src, string dst): int32
+extern "KERNEL32.dll" func GetFileAttributesA(string path): int64
+extern "KERNEL32.dll" func SetConsoleTitleA(string title): int32
+extern "KERNEL32.dll" func GetLastError(): int32
+
+// INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF (4294967295 zero-extended from Win32 DWORD)
+func fs_exists(string path): bool {
+    attr := GetFileAttributesA(path)
+    return attr != -1 && attr != 4294967295
+}
+
+func fs_is_dir(string path): bool {
+    attr := GetFileAttributesA(path)
+    if attr == -1 || attr == 4294967295 {
+        return false
+    }
+    return (attr / 16) % 2 == 1
+}
+
+func fs_mkdir(string path): bool {
+    return CreateDirectoryA(path, 0) != 0
+}
+
+func fs_rmdir(string path): bool {
+    return RemoveDirectoryA(path) != 0
+}
+
+func fs_delete(string path): bool {
+    return DeleteFileA(path) != 0
+}
+
+func fs_copy(string src, string dst): bool {
+    return CopyFileA(src, dst, 0) != 0
+}
+
+func fs_move(string src, string dst): bool {
+    return MoveFileA(src, dst) != 0
+}
+
+func console_set_title(string title): bool {
+    return SetConsoleTitleA(title) != 0
+}

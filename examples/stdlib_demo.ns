@@ -1,0 +1,9 @@
+use std.math
+use std.algo
+
+entry {
+    nums := [14, -3, 27, 8, 19]
+    print("sum={sum_array(nums)} min={min_array(nums)} max={max_array(nums)}")
+    print("gcd(48, 18)={gcd(48, 18)} lcm(12, 18)={lcm(12, 18)} 2^10={ipow(2, 10)}")
+    print("fib(10)={fib(10)} clamp(99, 0, 50)={clamp(99, 0, 50)}")
+}

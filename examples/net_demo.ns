@@ -1,0 +1,29 @@
+use std.net
+
+entry {
+    // 1. Winsock2 initialization, TCP/UDP sockets & byte-order helpers
+    assert(net_init())
+    tcp := net_tcp_socket()
+    udp := net_udp_socket()
+    assert(tcp != -1)
+    assert(udp != -1)
+
+    // htons(80) == 0x5000 == 20480; inet_addr("127.0.0.1") == 0x0100007F == 16777343
+    p80 := net_htons(80)
+    lo := net_inet_addr("127.0.0.1")
+    print("htons(80)={p80} loopback={lo}")
+    assert_eq(p80, 20480)
+    assert_eq(lo, 16777343)
+
+    assert(net_close_socket(tcp))
+    assert(net_close_socket(udp))
+    net_cleanup()
+
+    // 2. WININET session & connectivity check
+    online := net_is_online()
+    sess := http_open_session("Nesove/0.2")
+    assert(sess != 0)
+    assert(http_close(sess))
+    print("Online={online}")
+    print("std.net OK")
+}

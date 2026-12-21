@@ -1,0 +1,27 @@
+use system.io
+
+data Point {
+    float64 x
+    float64 y
+}
+
+portable func distance_sq(Point a, Point b): float64 {
+    dx := b.x - a.x
+    dy := b.y - a.y
+    return dx * dx + dy * dy
+}
+
+portable func factorial(int32 n): int32 {
+    var acc: int32 = 1
+    repeat n as i {
+        acc *= i + 1
+    }
+    return acc
+}
+
+entry {
+    p1 := Point(1.0, 2.0)
+    p2 := Point(4.0, 6.0)
+    print("Distance^2: {distance_sq(p1, p2)}")
+    print("5! = {factorial(5)}")
+}

@@ -1,0 +1,39 @@
+// Tab 4: Files & I/O — Live Win32 File Inspector & Explorer Actions
+
+use std.win32.app
+use components
+
+func draw_file_row(int64 hdc, ThemePalette pal, int32 y, string path, string ok_label, string miss_label) {
+    gdi_draw_segoe(hdc, 248, y, path, 15, 600, pal.text)
+    if fs_exists(path) {
+        gdi_draw_fmt2(hdc, 430, y, "%I64d bytes", file_size(path), 0, 14, 500, pal.accent)
+        fluent_badge(hdc, 700, y - 4, 110, 26, ok_label, pal.bg, pal.accent2)
+    } else {
+        gdi_draw_segoe(hdc, 430, y, "Not present", 14, 400, pal.muted)
+        fluent_badge(hdc, 700, y - 4, 110, 26, miss_label, pal.bg, pal.warn)
+    }
+}
+
+func render_files_page(int64 hdc, ThemePalette pal, int32 mx, int32 my) {
+    hdr := PageHeader("Files & Win32 I/O", "Direct KERNEL32.dll file inspection & SHELL32.dll Explorer launch")
+    hdr.draw(hdc, pal)
+
+    fluent_card(hdc, 228, 96, 604, 240, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 114, "Workspace File Inspector", 17, 600, pal.text)
+
+    draw_file_row(hdc, pal, 156, "nsc.exe",           "Present", "Missing")
+    draw_file_row(hdc, pal, 206, "README.md",         "Present", "Missing")
+    draw_file_row(hdc, pal, 256, "nesove_report.txt", "Created", "Absent")
+
+    fluent_card(hdc, 228, 356, 604, 116, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 372, "Quick File Actions", 15, 600, pal.text)
+
+    b1 := UiButton(248, 408, 172, 38, "Write Report")
+    b1.draw(hdc, pal, mx, my, pal.bg, pal.accent, pal.accent)
+
+    b2 := UiButton(436, 408, 172, 38, "Delete Report")
+    b2.draw(hdc, pal, mx, my, pal.bg, pal.warn, pal.warn)
+
+    b3 := UiButton(624, 408, 184, 38, "Open in Explorer")
+    b3.draw(hdc, pal, mx, my, pal.bg, pal.border, pal.text)
+}

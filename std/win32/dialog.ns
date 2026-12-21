@@ -1,0 +1,47 @@
+// Nesove Windows App Dev Library — Dialogs & Window State Helpers (USER32.dll)
+
+use std.win32.user32
+
+extern "USER32.dll" func SetForegroundWindow(int64 hwnd): int32
+extern "USER32.dll" func FlashWindow(int64 hwnd, int32 invert): int32
+extern "USER32.dll" func SetWindowPos(int64 hwnd, int64 insert_after, int32 x, int32 y, int32 cx, int32 cy, int32 flags): int32
+
+// Extended MessageBox helpers:
+// MB_YESNOCANCEL | MB_ICONQUESTION = 3 + 32 = 35 (returns IDYES=6, IDNO=7, IDCANCEL=2)
+func msg_yes_no_cancel(string title, string question): int32 {
+    return MessageBoxA(0, question, title, 35)
+}
+
+// MB_RETRYCANCEL | MB_ICONWARNING = 5 + 48 = 53 (IDRETRY = 4)
+func msg_retry_cancel(string title, string body): bool {
+    return MessageBoxA(0, body, title, 53) == 4
+}
+
+func win_bring_to_front(int64 hwnd): bool {
+    return SetForegroundWindow(hwnd) != 0
+}
+
+func win_flash(int64 hwnd) {
+    FlashWindow(hwnd, 1)
+}
+
+// SWP_NOMOVE | SWP_NOSIZE = 3; HWND_TOPMOST = -1, HWND_NOTOPMOST = -2
+func win_set_topmost(int64 hwnd, bool topmost): bool {
+    if topmost {
+        return SetWindowPos(hwnd, -1, 0, 0, 0, 0, 3) != 0
+    }
+    return SetWindowPos(hwnd, -2, 0, 0, 0, 0, 3) != 0
+}
+
+// SW_MINIMIZE = 6, SW_MAXIMIZE = 3, SW_RESTORE = 9
+func win_minimize(int64 hwnd) {
+    ShowWindow(hwnd, 6)
+}
+
+func win_maximize(int64 hwnd) {
+    ShowWindow(hwnd, 3)
+}
+
+func win_restore(int64 hwnd) {
+    ShowWindow(hwnd, 9)
+}

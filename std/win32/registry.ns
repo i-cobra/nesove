@@ -1,0 +1,31 @@
+// Nesove Windows App Dev Library — Windows Registry Access (ADVAPI32.dll)
+
+extern "ADVAPI32.dll" func RegOpenKeyExA(int64 hkey, string subkey, int32 opts, int32 sam, ref int64 out_key): int32
+extern "ADVAPI32.dll" func RegCloseKey(int64 hkey): int32
+
+// Predefined Windows Registry root keys
+func reg_hkcu(): int64 {
+    // HKEY_CURRENT_USER = 0xFFFFFFFF80000001 (-2147483647)
+    return -2147483647
+}
+
+func reg_hklm(): int64 {
+    // HKEY_LOCAL_MACHINE = 0xFFFFFFFF80000002 (-2147483646)
+    return -2147483646
+}
+
+// Checks whether a registry subkey exists under the given root (KEY_READ = 131097)
+func reg_key_exists(int64 root, string subkey): bool {
+    var exists: bool = false
+    memory {
+        out_h := alloc(8)
+        status := RegOpenKeyExA(root, subkey, 0, 131097, out_h)
+        if status == 0 {
+            exists = true
+            h := read(out_h)
+            RegCloseKey(h)
+        }
+        free(out_h)
+    }
+    return exists
+}

@@ -1,0 +1,21 @@
+// Tab 3: About Nesove SDK — 7-DLL Native Summary & Chime Test
+
+use std.win32.app
+use components
+
+func render_about_page(int64 hdc, ThemePalette pal, int32 mx, int32 my) {
+    hdr := PageHeader("About Nesove SDK", "Zero-dependency Windows 11 App SDK written in Nesove")
+    hdr.draw(hdc, pal)
+
+    fluent_card(hdc, 228, 96, 604, 280, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 118, "Nesove Compiler (nsc v0.2.0)", 20, 700, pal.text)
+    gdi_draw_segoe(hdc, 248, 152, "Direct x86-64 PE64 backend importing 7 native Windows DLLs:", 14, 400, pal.muted)
+    gdi_draw_segoe(hdc, 248, 186, "KERNEL32.dll  |  USER32.dll  |  GDI32.dll  |  DWMAPI.dll", 14, 600, pal.accent)
+    gdi_draw_segoe(hdc, 248, 214, "SHELL32.dll  |  WINMM.dll  |  ADVAPI32.dll", 14, 600, pal.accent2)
+    gdi_draw_segoe(hdc, 248, 258, "Modular OOP Fluent components under examples/win32_modern_app/", 14, 400, pal.text)
+    gdi_draw_segoe(hdc, 248, 288, "No C compiler, no linker, no .NET or Electron runtime required.", 14, 400, pal.muted)
+    gdi_draw_segoe(hdc, 248, 318, "Standalone native Windows executable under 96 KB.", 14, 400, pal.muted)
+
+    b_chime := UiButton(228, 396, 174, 38, "Test System Chime")
+    b_chime.draw(hdc, pal, mx, my, pal.card, pal.accent, pal.accent)
+}

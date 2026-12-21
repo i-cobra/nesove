@@ -1,0 +1,36 @@
+// Left NavigationView sidebar & top-right Theme Toggle pill
+
+use std.win32.app
+use components
+
+func render_chrome(int64 hdc, AppState st, ThemePalette pal, int32 mx, int32 my) {
+    gdi_fill_rect(hdc, 0, 0, 860, 540, pal.bg)
+    gdi_fill_rect(hdc, 0, 0, 200, 540, pal.sidebar)
+    gdi_draw_line(hdc, 200, 0, 200, 540, pal.border, 1)
+
+    gdi_draw_circle(hdc, 32, 36, 10, pal.accent)
+    gdi_draw_segoe(hdc, 52, 24, "Nesove UI", 22, 700, pal.text)
+    gdi_draw_segoe(hdc, 22, 60, "FLUENT WIN32 SDK", 11, 600, pal.muted)
+
+    fluent_nav_item(hdc, 86,  "1  Overview",    st.tab == 0, point_in_rect(mx, my, 14, 86,  172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 128, "2  Performance", st.tab == 1, point_in_rect(mx, my, 14, 128, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 170, "3  Customize",   st.tab == 2, point_in_rect(mx, my, 14, 170, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 212, "4  About",       st.tab == 3, point_in_rect(mx, my, 14, 212, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 254, "5  Files & I/O", st.tab == 4, point_in_rect(mx, my, 14, 254, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 296, "6  Sys Tools",   st.tab == 5, point_in_rect(mx, my, 14, 296, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 338, "7  Settings",    st.tab == 6, point_in_rect(mx, my, 14, 338, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+
+    gdi_draw_segoe(hdc, 22, 424, "Always on Top", 13, 500, pal.muted)
+    fluent_toggle(hdc, 134, 420, st.topmost, pal.bg, pal.accent, pal.border, pal.knob)
+
+    gdi_draw_segoe(hdc, 22, 466, "Keys: 1-7  T  Space", 11, 600, pal.muted)
+    gdi_draw_segoe(hdc, 22, 484, "Press ESC to exit", 11, 400, pal.muted)
+
+    if st.dark_mode {
+        btn := UiButton(706, 24, 126, 34, "Light Mode")
+        btn.draw(hdc, pal, mx, my, pal.card, pal.accent, pal.accent)
+    } else {
+        btn := UiButton(706, 24, 126, 34, "Dark Mode")
+        btn.draw(hdc, pal, mx, my, pal.card, pal.accent, pal.accent)
+    }
+}

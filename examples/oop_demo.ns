@@ -1,0 +1,51 @@
+// Object-Oriented Programming in Nesove: classes, methods, self, inheritance & overriding
+
+class Counter {
+    int32 value
+    int32 step
+
+    portable func increment() {
+        self.value += self.step
+    }
+
+    portable func add(int32 n): int32 {
+        self.value += n
+        return self.value
+    }
+
+    portable func current(): int32 {
+        return self.value
+    }
+
+    portable func label(): string {
+        return "Counter"
+    }
+}
+
+class NamedCounter : Counter {
+    string name
+
+    // Overrides Counter.label()
+    portable func label(): string {
+        return self.name
+    }
+
+    portable func reset() {
+        self.value = 0
+    }
+}
+
+entry {
+    c := Counter(10, 2)
+    c.increment()
+    c.increment()
+    total := c.add(6)
+    print("{c.label()}: {total}")
+
+    nc := NamedCounter(100, 5, "Score")
+    nc.increment()       // inherited from Counter
+    nc.add(15)           // inherited from Counter
+    print("{nc.label()}: {nc.current()}")
+    nc.reset()
+    print("{nc.label()} after reset: {nc.current()}")
+}

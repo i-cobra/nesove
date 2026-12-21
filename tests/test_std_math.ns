@@ -1,0 +1,32 @@
+use std.math
+
+func test_iabs_and_minmax() {
+    assert_eq(iabs(-42), 42)
+    assert_eq(iabs(17), 17)
+    assert_eq(iabs(0), 0)
+    assert_eq(min(10, 25), 10)
+    assert_eq(max(10, 25), 25)
+    assert_eq(clamp(-5, 0, 100), 0)
+    assert_eq(clamp(50, 0, 100), 50)
+    assert_eq(clamp(150, 0, 100), 100)
+}
+
+func test_ipow_gcd_lcm() {
+    assert_eq(ipow(2, 0), 1)
+    assert_eq(ipow(2, 10), 1024)
+    assert_eq(ipow(3, 5), 243)
+    assert_eq(gcd(48, 18), 6)
+    assert_eq(gcd(-48, 18), 6)
+    assert_eq(lcm(12, 18), 36)
+    assert_eq(lcm(0, 7), 0)
+}
+
+func test_parity_and_fib() {
+    assert(is_even(0))
+    assert(is_even(14))
+    assert(!is_even(7))
+    assert(is_odd(7))
+    assert_eq(fib(0), 0)
+    assert_eq(fib(1), 1)
+    assert_eq(fib(10), 55)
+}

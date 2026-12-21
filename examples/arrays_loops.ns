@@ -1,0 +1,23 @@
+use system.io
+
+data Box {
+    int32 value
+}
+
+entry {
+    nums := [10, 20, 30, 40, 50]
+    nums[2] = 35
+    var sum: int32 = 0
+    repeat len(nums) as i {
+        if i == 1 {
+            continue
+        }
+        if i == 4 {
+            break
+        }
+        sum += nums[i]
+    }
+    box := Box(sum)
+    box.value += 5
+    print("Result: {box.value}")
+}

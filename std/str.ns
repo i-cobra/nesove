@@ -1,0 +1,201 @@
+// Nesove Standard String Processing Library (std.str)
+// Provides portable string utilities, padding/repeating/joining,
+// OOP StringBuilder, and native MSVCRT.dll search, case-insensitive
+// comparison, prefix matching, and integer parsing.
+
+extern "MSVCRT.dll" func strcmp(string a, string b): int32
+extern "MSVCRT.dll" func _stricmp(string a, string b): int32
+extern "MSVCRT.dll" func strncmp(string a, string b, int64 n): int32
+extern "MSVCRT.dll" func strstr(string haystack, string needle): int64
+extern "MSVCRT.dll" func strchr(string s, int32 ch): int64
+extern "MSVCRT.dll" func atoi(string s): int32
+extern "MSVCRT.dll" func _atoi64(string s): int64
+
+// --- Core Portable String Helpers ---
+
+func str_len(string s): int32 {
+    return len(s)
+}
+
+func str_is_empty(string s): bool {
+    return len(s) == 0
+}
+
+func str_non_empty(string s): bool {
+    return len(s) > 0
+}
+
+func str_eq(string a, string b): bool {
+    return a == b
+}
+
+func str_concat(string a, string b): string {
+    return "{a}{b}"
+}
+
+func str_concat3(string a, string b, string c): string {
+    return "{a}{b}{c}"
+}
+
+func str_join2(string a, string b, string sep): string {
+    return "{a}{sep}{b}"
+}
+
+func str_join3(string a, string b, string c, string sep): string {
+    return "{a}{sep}{b}{sep}{c}"
+}
+
+func str_wrap(string s, string left, string right): string {
+    return "{left}{s}{right}"
+}
+
+func str_quote(string s): string {
+    return "'{s}'"
+}
+
+func str_i32(int32 v): string {
+    return "{v}"
+}
+
+func str_i64(int64 v): string {
+    return "{v}"
+}
+
+func str_bool(bool v): string {
+    return "{v}"
+}
+
+func str_repeat(string s, int32 count): string {
+    var out: string = ""
+    var i: int32 = 0
+    while i < count {
+        out = "{out}{s}"
+        i += 1
+    }
+    return out
+}
+
+func str_pad_left(string s, int32 width, string pad): string {
+    n := len(s)
+    if n >= width || len(pad) == 0 {
+        return s
+    }
+    var out: string = s
+    var cur: int32 = n
+    while cur < width {
+        out = "{pad}{out}"
+        cur += len(pad)
+    }
+    return out
+}
+
+func str_pad_right(string s, int32 width, string pad): string {
+    n := len(s)
+    if n >= width || len(pad) == 0 {
+        return s
+    }
+    var out: string = s
+    var cur: int32 = n
+    while cur < width {
+        out = "{out}{pad}"
+        cur += len(pad)
+    }
+    return out
+}
+
+// --- Native MSVCRT.dll Search, Compare & Parsing ---
+
+func str_cmp(string a, string b): int32 {
+    return strcmp(a, b)
+}
+
+func str_icmp(string a, string b): int32 {
+    return _stricmp(a, b)
+}
+
+func str_eq_ignore_case(string a, string b): bool {
+    return _stricmp(a, b) == 0
+}
+
+func str_starts_with(string s, string prefix): bool {
+    plen := len(prefix)
+    if plen == 0 {
+        return true
+    }
+    if len(s) < plen {
+        return false
+    }
+    return strncmp(s, prefix, plen) == 0
+}
+
+func str_contains(string haystack, string needle): bool {
+    if len(needle) == 0 {
+        return true
+    }
+    return strstr(haystack, needle) != 0
+}
+
+func str_has_char(string s, int32 ch): bool {
+    return strchr(s, ch) != 0
+}
+
+func str_parse_i32(string s): int32 {
+    return atoi(s)
+}
+
+func str_parse_i64(string s): int64 {
+    return _atoi64(s)
+}
+
+// --- OOP StringBuilder ---
+
+class StringBuilder {
+    string buf
+    int32 parts
+
+    func append(string s) {
+        self.buf = "{self.buf}{s}"
+        self.parts += 1
+    }
+
+    func append_line(string s) {
+        self.buf = "{self.buf}{s}\n"
+        self.parts += 1
+    }
+
+    func append_i32(int32 v) {
+        self.buf = "{self.buf}{v}"
+        self.parts += 1
+    }
+
+    func append_kv(string key, string v) {
+        if self.parts > 0 {
+            self.buf = "{self.buf}, {key}={v}"
+        } else {
+            self.buf = "{key}={v}"
+        }
+        self.parts += 1
+    }
+
+    func append_sep(string sep, string s) {
+        if self.parts > 0 {
+            self.buf = "{self.buf}{sep}{s}"
+        } else {
+            self.buf = s
+        }
+        self.parts += 1
+    }
+
+    func length(): int32 {
+        return len(self.buf)
+    }
+
+    func clear() {
+        self.buf = ""
+        self.parts = 0
+    }
+
+    func build(): string {
+        return self.buf
+    }
+}

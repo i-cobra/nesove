@@ -1,0 +1,149 @@
+// Reusable OOP Fluent UI Components & State Classes for Nesove Studio
+
+use std.win32.app
+use theme
+
+class ThemePalette {
+    int32 bg
+    int32 sidebar
+    int32 card
+    int32 shadow
+    int32 hover
+    int32 border
+    int32 text
+    int32 muted
+    int32 accent
+    int32 accent2
+    int32 warn
+    int32 knob
+
+    func apply(bool dark, int32 accent_idx) {
+        self.bg      = theme_bg(dark)
+        self.sidebar = theme_sidebar(dark)
+        self.card    = theme_card(dark)
+        self.shadow  = theme_shadow(dark)
+        self.hover   = theme_hover(dark)
+        self.border  = theme_border(dark)
+        self.text    = theme_text(dark)
+        self.muted   = theme_muted(dark)
+        self.accent  = accent_color_for(accent_idx)
+        self.accent2 = rgb(52, 211, 153)
+        self.warn    = rgb(251, 146, 60)
+        self.knob    = rgb(255, 255, 255)
+    }
+}
+
+class AppState {
+    int32 tab
+    bool dark_mode
+    bool paused
+    bool topmost
+    bool sound_on
+    bool exported
+    int32 accent_idx
+    int32 speed_pct
+    int32 tick
+    int32 ram_pct
+
+    func toggle_theme(int64 hwnd) {
+        self.dark_mode = !self.dark_mode
+        dwm_set_dark_titlebar(hwnd, self.dark_mode)
+    }
+
+    func toggle_topmost(int64 hwnd) {
+        self.topmost = !self.topmost
+        win_set_topmost(hwnd, self.topmost)
+    }
+
+    func toggle_pause() {
+        self.paused = !self.paused
+    }
+
+    func notify() {
+        if self.sound_on {
+            win_notify_sound()
+        }
+    }
+
+    func export_report() {
+        self.exported = file_write_text("nesove_report.txt", "Nesove Studio Fluent Win32 Report — Status: OK\n")
+        self.notify()
+    }
+
+    func step() {
+        if !self.paused {
+            self.tick += 1
+        }
+    }
+}
+
+class PageHeader {
+    string title
+    string subtitle
+
+    func draw(int64 hdc, ThemePalette pal) {
+        gdi_draw_segoe(hdc, 228, 22, self.title, 26, 700, pal.text)
+        gdi_draw_segoe(hdc, 228, 54, self.subtitle, 14, 400, pal.muted)
+    }
+}
+
+class UiButton {
+    int32 x
+    int32 y
+    int32 w
+    int32 h
+    string label
+
+    func hovered(int32 mx, int32 my): bool {
+        return point_in_rect(mx, my, self.x, self.y, self.w, self.h)
+    }
+
+    func draw(int64 hdc, ThemePalette pal, int32 mx, int32 my, int32 fill, int32 border_col, int32 text_col) {
+        fluent_button(hdc, self.x, self.y, self.w, self.h, self.label, self.hovered(mx, my), fill, pal.hover, border_col, text_col)
+    }
+}
+
+class StatCard {
+    int32 x
+    int32 y
+    int32 w
+    int32 h
+    string label
+
+    func draw_shell(int64 hdc, ThemePalette pal) {
+        fluent_card(hdc, self.x, self.y, self.w, self.h, pal.card, pal.border, pal.shadow)
+        gdi_draw_segoe(hdc, self.x + 16, self.y + 16, self.label, 11, 600, pal.muted)
+    }
+
+    func draw_pair(int64 hdc, ThemePalette pal, string fmt, int64 a, int64 b, string footer, int32 footer_col) {
+        self.draw_shell(hdc, pal)
+        gdi_draw_fmt2(hdc, self.x + 16, self.y + 40, fmt, a, b, 22, 700, pal.text)
+        gdi_draw_segoe(hdc, self.x + 16, self.y + 82, footer, 12, 400, footer_col)
+    }
+
+    func draw_metric_bar(int64 hdc, ThemePalette pal, int32 pct, int32 bar_col) {
+        self.draw_shell(hdc, pal)
+        gdi_draw_fmt2(hdc, self.x + 16, self.y + 40, "%I64d%%", pct, 0, 22, 700, pal.text)
+        fluent_progress(hdc, self.x + 16, self.y + 80, self.w - 34, 12, pct, pal.bg, bar_col, pal.border)
+    }
+}
+
+class ToggleRow {
+    int32 y
+    string title
+    string desc
+    bool show_divider
+
+    func hit(int32 mx, int32 my): bool {
+        return point_in_rect(mx, my, 750, self.y + 2, 56, 36)
+    }
+
+    func draw(int64 hdc, ThemePalette pal, bool enabled) {
+        gdi_draw_segoe(hdc, 252, self.y, self.title, 16, 600, pal.text)
+        gdi_draw_segoe(hdc, 252, self.y + 24, self.desc, 13, 400, pal.muted)
+        fluent_toggle(hdc, 756, self.y + 8, enabled, pal.bg, pal.accent, pal.border, pal.knob)
+        if self.show_divider {
+            gdi_draw_line(hdc, 252, self.y + 58, 808, self.y + 58, pal.border, 1)
+        }
+    }
+}

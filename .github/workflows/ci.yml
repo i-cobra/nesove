@@ -15,34 +15,33 @@ jobs:
 
       - name: Build nsc
         shell: pwsh
-        run: |
-          g++ -std=c++23 -O2 -Wall -Wextra `
-            src/main.cpp src/lexer.cpp src/parser.cpp src/sema.cpp `
-            src/emit_c.cpp src/emit_cpp.cpp src/emit_js.cpp src/emit_native.cpp `
-            -o nsc.exe
+        run: ./scripts/build.ps1
 
       - name: Run differential tests
         shell: pwsh
+        run: ./scripts/test.ps1
+
+  linux-build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build nsc (Linux)
         run: |
-          New-Item -ItemType Directory -Force -Path build_test | Out-Null
+          g++ -std=c++23 -O2 -Wall -Wextra -Isrc \
+            src/main.cpp \
+            src/frontend/lexer.cpp src/frontend/parser.cpp src/frontend/sema.cpp \
+            src/middle/opt.cpp src/middle/nir.cpp \
+            src/backend/emit_c.cpp src/backend/emit_cpp.cpp src/backend/emit_js.cpp src/backend/emit_py.cpp src/backend/emit_wasm.cpp src/backend/emit_native.cpp \
+            src/tools/fmt.cpp src/tools/interp.cpp src/tools/lsp.cpp \
+            -o nsc
 
-          foreach ($name in @("hello", "control_flow", "square")) {
-            $file = "examples\$name.ns"
-            .\nsc.exe $file --emit=c -o "build_test\$name.c"
-            gcc -O2 "build_test\$name.c" -o "build_test\${name}_c.exe"
-            $outC = (& ".\build_test\${name}_c.exe") -join "`n"
-
-            .\nsc.exe $file --emit=cpp -o "build_test\$name.cpp"
-            g++ -std=c++23 -O2 "build_test\$name.cpp" -o "build_test\${name}_cpp.exe"
-            $outCpp = (& ".\build_test\${name}_cpp.exe") -join "`n"
-
-            .\nsc.exe $file --emit=js -o "build_test\$name.js"
-            $outJs = (& node "build_test\$name.js") -join "`n"
-
-            .\nsc.exe $file --emit=native -O3 -o "build_test\${name}_native.exe"
-            $outNative = (& ".\build_test\${name}_native.exe") -join "`n"
-
-            if ($outC -ne $outCpp -or $outC -ne $outJs -or $outC -ne $outNative) {
-              throw "Mismatch for $name"
-            }
-          }
+      - name: Run unit tests and native ELF64 smoke test
+        run: |
+          ./nsc test tests
+          ./nsc check examples/stdlib_demo.ns
+          ./nsc examples/hello.ns --emit=native --target=x86_64-linux -o hello_linux
+          chmod +x hello_linux
+          out=$(./hello_linux)
+          test "$out" = "30"

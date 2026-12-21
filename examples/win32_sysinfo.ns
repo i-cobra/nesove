@@ -1,0 +1,57 @@
+use std.win32.app
+
+entry {
+    w := screen_width()
+    h := screen_height()
+    pid := win_pid()
+    t0 := win_ticks()
+    fg := GetForegroundWindow()
+    print("Screen: {w}x{h}")
+    print("PID: {pid}")
+    print("Uptime(ms): {t0}")
+    print("Foreground HWND: {fg}")
+    assert(w > 0)
+    assert(h > 0)
+    assert(pid > 0)
+    assert(t0 > 0)
+
+    // Verify GDI color packing
+    assert_eq(rgb(255, 128, 64), 4227327)
+
+    // Verify Win32 filesystem helpers (create, inspect, remove temp dir)
+    tmp_dir := "nesove_win32_fs_probe"
+    assert(fs_mkdir(tmp_dir))
+    assert(fs_exists(tmp_dir))
+    assert(fs_is_dir(tmp_dir))
+    assert(fs_rmdir(tmp_dir))
+    assert(!fs_exists(tmp_dir))
+
+    // Verify Win32 UI widget creation & cleanup
+    hwnd := ui_create_window("Nesove Probe", 100, 100, 320, 200)
+    assert(hwnd != 0)
+    assert(ui_is_open(hwnd))
+    lbl := ui_add_label(hwnd, "Status: OK", 12, 12, 200, 24)
+    btn := ui_add_button(hwnd, "Run", 12, 44, 100, 30, 101)
+    box := ui_add_textbox(hwnd, "Nesove", 12, 84, 200, 26, 102)
+    assert(lbl != 0)
+    assert(btn != 0)
+    assert(box != 0)
+    assert(ui_center_window(hwnd, 320, 200))
+    assert(win_set_topmost(hwnd, true))
+    assert(win_set_topmost(hwnd, false))
+    DestroyWindow(hwnd)
+
+    // Verify Win32 File I/O (CreateFileA / WriteFile / GetFileSize / DeleteFileA)
+    probe_file := "nesove_win32_io_probe.txt"
+    assert(file_write_text(probe_file, "Hello Nesove Win32!"))
+    assert_eq(file_size(probe_file), 19)
+    assert(fs_delete(probe_file))
+    assert(!fs_exists(probe_file))
+
+    // Verify WINMM.dll timer & ADVAPI32.dll Registry access
+    assert(win_time_ms() > 0)
+    assert(reg_key_exists(reg_hkcu(), "Software"))
+    assert(!reg_key_exists(reg_hkcu(), "Software\\NesoveNonExistentKey_99999"))
+
+    print("Win32 SDK OK")
+}

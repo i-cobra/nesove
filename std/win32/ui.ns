@@ -1,0 +1,86 @@
+// Nesove Windows App Dev Library — Native Win32 UI Widgets & Layout Helpers
+
+use std.win32.kernel32
+use std.win32.user32
+
+// Registers a real Win32 window class backed by DefWindowProcA + IDC_ARROW
+// so title-bar drag, Minimize, Maximize, Close (X), and Alt+F4 all work natively.
+func ui_register_window_class(string class_name) {
+    hinst := win_module_handle()
+    u32 := LoadLibraryA("USER32.dll")
+    def_proc := GetProcAddress(u32, "DefWindowProcA")
+    arrow := LoadCursorA(0, 32512)
+    memory {
+        wc := alloc(80)
+        // cbSize = 80 (low 32), style = CS_HREDRAW | CS_VREDRAW = 3 (high 32)
+        write_off(wc, 0,  80 + 3 * 4294967296)
+        write_off(wc, 8,  def_proc)
+        write_off(wc, 16, 0)
+        write_off(wc, 24, hinst)
+        write_off(wc, 32, 0)
+        write_off(wc, 40, arrow)
+        write_off(wc, 48, 0)
+        write_off(wc, 56, 0)
+        write_off(wc, 64, class_name)
+        write_off(wc, 72, 0)
+        RegisterClassExA(wc)
+        free(wc)
+    }
+}
+
+// Top-level overlapped window: WS_OVERLAPPEDWINDOW | WS_VISIBLE = 282001408
+func ui_create_window(string title, int32 x, int32 y, int32 w, int32 h): int64 {
+    ui_register_window_class("NesoveWindowClass")
+    hinst := win_module_handle()
+    hwnd := CreateWindowExA(0, "NesoveWindowClass", title, 282001408, x, y, w, h, 0, 0, hinst, 0)
+    if hwnd != 0 {
+        win_show(hwnd)
+    }
+    return hwnd
+}
+
+// Child label: WS_CHILD | WS_VISIBLE = 1342177280
+func ui_add_label(int64 parent, string text, int32 x, int32 y, int32 w, int32 h): int64 {
+    return CreateWindowExA(0, "STATIC", text, 1342177280, x, y, w, h, parent, 0, win_module_handle(), 0)
+}
+
+// Child push button: WS_CHILD | WS_VISIBLE | WS_TABSTOP = 1342242816
+func ui_add_button(int64 parent, string text, int32 x, int32 y, int32 w, int32 h, int64 id): int64 {
+    return CreateWindowExA(0, "BUTTON", text, 1342242816, x, y, w, h, parent, id, win_module_handle(), 0)
+}
+
+// Child single-line text box: WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL = 1350631552
+func ui_add_textbox(int64 parent, string initial_text, int32 x, int32 y, int32 w, int32 h, int64 id): int64 {
+    return CreateWindowExA(0, "EDIT", initial_text, 1350631552, x, y, w, h, parent, id, win_module_handle(), 0)
+}
+
+// Child checkbox: WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX(3) = 1342242819
+func ui_add_checkbox(int64 parent, string text, int32 x, int32 y, int32 w, int32 h, int64 id): int64 {
+    return CreateWindowExA(0, "BUTTON", text, 1342242819, x, y, w, h, parent, id, win_module_handle(), 0)
+}
+
+func ui_move(int64 hwnd, int32 x, int32 y, int32 w, int32 h): bool {
+    return MoveWindow(hwnd, x, y, w, h, 1) != 0
+}
+
+func ui_center_window(int64 hwnd, int32 w, int32 h): bool {
+    cx := (screen_width() - w) / 2
+    cy := (screen_height() - h) / 2
+    return ui_move(hwnd, cx, cy, w, h)
+}
+
+func ui_enable(int64 hwnd, bool enabled) {
+    if enabled {
+        EnableWindow(hwnd, 1)
+    } else {
+        EnableWindow(hwnd, 0)
+    }
+}
+
+func ui_is_open(int64 hwnd): bool {
+    return IsWindow(hwnd) != 0
+}
+
+func ui_is_visible(int64 hwnd): bool {
+    return IsWindowVisible(hwnd) != 0
+}

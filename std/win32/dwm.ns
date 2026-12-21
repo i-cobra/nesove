@@ -1,0 +1,32 @@
+// Nesove Windows App Dev Library — Desktop Window Manager (DWMAPI.dll)
+// Enables Windows 11 Dark Title Bar & Rounded Window Corners.
+
+extern "DWMAPI.dll" func DwmSetWindowAttribute(int64 hwnd, int32 attr, ref int64 attr_val, int32 size): int32
+
+// Enables or disables Windows 11 Immersive Dark Mode title bar (DWMWA_USE_IMMERSIVE_DARK_MODE = 20)
+func dwm_set_dark_titlebar(int64 hwnd, bool enabled): bool {
+    var ok: bool = false
+    memory {
+        flag := alloc(8)
+        if enabled {
+            write(flag, 1)
+        } else {
+            write(flag, 0)
+        }
+        ok = DwmSetWindowAttribute(hwnd, 20, flag, 4) == 0
+        free(flag)
+    }
+    return ok
+}
+
+// Enables Windows 11 rounded corners (DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2)
+func dwm_set_rounded_corners(int64 hwnd): bool {
+    var ok: bool = false
+    memory {
+        pref := alloc(8)
+        write(pref, 2)
+        ok = DwmSetWindowAttribute(hwnd, 33, pref, 4) == 0
+        free(pref)
+    }
+    return ok
+}

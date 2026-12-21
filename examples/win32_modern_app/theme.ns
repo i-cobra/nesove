@@ -1,0 +1,51 @@
+// Theme palette & accent presets for Nesove Studio Dashboard
+
+use std.win32.gdi32
+
+func accent_color_for(int32 idx): int32 {
+    if idx == 1 { return rgb(52, 211, 153) }  // Emerald
+    if idx == 2 { return rgb(168, 85, 247) }  // Violet
+    if idx == 3 { return rgb(251, 146, 60) }  // Amber
+    if idx == 4 { return rgb(244, 63, 94) }   // Rose
+    return rgb(56, 189, 248)                  // Cyan (default)
+}
+
+func theme_bg(bool dark): int32 {
+    if dark { return rgb(13, 19, 34) }
+    return rgb(241, 245, 249)
+}
+
+func theme_sidebar(bool dark): int32 {
+    if dark { return rgb(20, 29, 49) }
+    return rgb(255, 255, 255)
+}
+
+func theme_card(bool dark): int32 {
+    if dark { return rgb(28, 39, 62) }
+    return rgb(255, 255, 255)
+}
+
+func theme_shadow(bool dark): int32 {
+    if dark { return rgb(8, 12, 24) }
+    return rgb(226, 232, 240)
+}
+
+func theme_hover(bool dark): int32 {
+    if dark { return rgb(38, 52, 80) }
+    return rgb(226, 232, 240)
+}
+
+func theme_border(bool dark): int32 {
+    if dark { return rgb(51, 65, 85) }
+    return rgb(203, 213, 225)
+}
+
+func theme_text(bool dark): int32 {
+    if dark { return rgb(248, 250, 252) }
+    return rgb(15, 23, 42)
+}
+
+func theme_muted(bool dark): int32 {
+    if dark { return rgb(148, 163, 184) }
+    return rgb(100, 116, 139)
+}

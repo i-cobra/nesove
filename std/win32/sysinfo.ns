@@ -1,0 +1,19 @@
+// Nesove Windows App Dev Library — Live System Telemetry (KERNEL32.dll)
+
+extern "KERNEL32.dll" func GlobalMemoryStatusEx(ref int64 buf): int32
+
+// Returns current Windows physical memory utilization percentage (0..100).
+// MEMORYSTATUSEX is 64 bytes: offset 0 = DWORD dwLength (64), offset 4 = DWORD dwMemoryLoad.
+func sys_memory_load(): int32 {
+    var load: int32 = 0
+    memory {
+        buf := alloc(64)
+        write(buf, 64)
+        if GlobalMemoryStatusEx(buf) != 0 {
+            first_qword := read(buf)
+            load = first_qword / 4294967296
+        }
+        free(buf)
+    }
+    return load
+}

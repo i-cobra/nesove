@@ -1,0 +1,29 @@
+// Tab 2: Customize Appearance — Accent Color Picker & Typography Preview
+
+use std.win32.app
+use components
+
+func render_custom_page(int64 hdc, AppState st, ThemePalette pal) {
+    hdr := PageHeader("Customize Appearance", "Pick an accent color or toggle Fluent Dark / Light theme")
+    hdr.draw(hdc, pal)
+
+    fluent_card(hdc, 228, 96, 604, 176, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 114, "Accent Color (click any swatch)", 17, 600, pal.text)
+
+    repeat 5 as i {
+        sx := 248 + i * 114
+        col := accent_color_for(i)
+        var bcol: int32 = pal.border
+        if i == st.accent_idx { bcol = pal.text }
+        gdi_fill_round_rect(hdc, sx, 152, 96, 90, 14, col, bcol)
+        if i == st.accent_idx {
+            gdi_draw_circle(hdc, sx + 48, 197, 10, pal.knob)
+        }
+    }
+
+    fluent_card(hdc, 228, 290, 604, 186, pal.card, pal.border, pal.shadow)
+    gdi_draw_segoe(hdc, 248, 308, "Typography Preview (ClearType Segoe UI)", 17, 600, pal.text)
+    gdi_draw_segoe(hdc, 248, 344, "Display Heading 24px Bold", 24, 700, pal.text)
+    gdi_draw_segoe(hdc, 248, 382, "Accent Subheading 16px SemiBold", 16, 600, pal.accent)
+    gdi_draw_segoe(hdc, 248, 412, "Body copy 14px Regular — rendered directly via GDI32 + DWMAPI", 14, 400, pal.muted)
+}

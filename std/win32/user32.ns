@@ -1,0 +1,135 @@
+// Nesove Windows App Dev Library — USER32.dll bindings & helpers
+
+extern "USER32.dll" func MessageBoxA(int64 hwnd, string text, string caption, int32 flags): int32
+extern "USER32.dll" func FindWindowA(int64 cls, string title): int64
+extern "USER32.dll" func GetForegroundWindow(): int64
+extern "USER32.dll" func SetWindowTextA(int64 hwnd, string title): int32
+extern "USER32.dll" func ShowWindow(int64 hwnd, int32 cmd): int32
+extern "USER32.dll" func UpdateWindow(int64 hwnd): int32
+extern "USER32.dll" func DestroyWindow(int64 hwnd): int32
+extern "USER32.dll" func GetSystemMetrics(int32 index): int32
+extern "USER32.dll" func GetAsyncKeyState(int32 vkey): int32
+extern "USER32.dll" func PostQuitMessage(int32 code): void
+extern "USER32.dll" func CreateWindowExA(int32 ex_style, string cls, string title, int32 style, int32 x, int32 y, int32 w, int32 h, int64 parent, int64 menu, int64 inst, int64 param): int64
+extern "USER32.dll" func GetMessageA(ref int64 msg, int64 hwnd, int32 min_f, int32 max_f): int32
+extern "USER32.dll" func TranslateMessage(ref int64 msg): int32
+extern "USER32.dll" func DispatchMessageA(ref int64 msg): int64
+extern "USER32.dll" func EnableWindow(int64 hwnd, int32 enable): int32
+extern "USER32.dll" func MoveWindow(int64 hwnd, int32 x, int32 y, int32 w, int32 h, int32 repaint): int32
+extern "USER32.dll" func IsWindow(int64 hwnd): int32
+extern "USER32.dll" func IsWindowVisible(int64 hwnd): int32
+extern "USER32.dll" func GetDC(int64 hwnd): int64
+extern "USER32.dll" func ReleaseDC(int64 hwnd, int64 hdc): int32
+extern "USER32.dll" func MessageBeep(int32 kind): int32
+extern "USER32.dll" func OpenClipboard(int64 hwnd): int32
+extern "USER32.dll" func EmptyClipboard(): int32
+extern "USER32.dll" func CloseClipboard(): int32
+extern "USER32.dll" func IsClipboardFormatAvailable(int32 fmt): int32
+extern "USER32.dll" func PeekMessageA(ref int64 msg, int64 hwnd, int32 min_f, int32 max_f, int32 remove_msg): int32
+extern "USER32.dll" func GetCursorPos(ref int64 pt): int32
+extern "USER32.dll" func ScreenToClient(int64 hwnd, ref int64 pt): int32
+extern "USER32.dll" func wsprintfA(ref int64 buf, string fmt, int64 a, int64 b): int32
+extern "USER32.dll" func DrawTextA(int64 hdc, ref int64 text_buf, int32 count, ref int64 rect, int32 flags): int32
+extern "USER32.dll" func RegisterClassExA(ref int64 wnd_class): int32
+extern "USER32.dll" func LoadCursorA(int64 hinst, int64 cursor_id): int64
+
+// MessageBox helpers (MB_OK=0, MB_YESNO=4, MB_ICONERROR=16, MB_ICONQUESTION=32, MB_ICONWARNING=48, MB_ICONINFORMATION=64)
+func msg_info(string title, string body): int32 {
+    return MessageBoxA(0, body, title, 64)
+}
+
+func msg_warn(string title, string body): int32 {
+    return MessageBoxA(0, body, title, 48)
+}
+
+func msg_error(string title, string body): int32 {
+    return MessageBoxA(0, body, title, 16)
+}
+
+func msg_confirm(string title, string question): bool {
+    // IDYES == 6
+    return MessageBoxA(0, question, title, 36) == 6
+}
+
+// Screen metrics (SM_CXSCREEN=0, SM_CYSCREEN=1)
+func screen_width(): int32 {
+    return GetSystemMetrics(0)
+}
+
+func screen_height(): int32 {
+    return GetSystemMetrics(1)
+}
+
+// Window visibility helpers (SW_HIDE=0, SW_SHOW=5)
+func win_show(int64 hwnd) {
+    ShowWindow(hwnd, 5)
+    UpdateWindow(hwnd)
+}
+
+func win_hide(int64 hwnd) {
+    ShowWindow(hwnd, 0)
+}
+
+func win_set_title(int64 hwnd, string title): bool {
+    return SetWindowTextA(hwnd, title) != 0
+}
+
+func is_key_down(int32 vkey): bool {
+    return GetAsyncKeyState(vkey) < 0
+}
+
+func mouse_left_down(): bool {
+    // VK_LBUTTON = 1
+    return GetAsyncKeyState(1) < 0
+}
+
+func point_in_rect(int32 px, int32 py, int32 x, int32 y, int32 w, int32 h): bool {
+    return px >= x && px <= x + w && py >= y && py <= y + h
+}
+
+// Drains all queued Win32 messages without blocking (PM_REMOVE = 1)
+func app_pump_events() {
+    memory {
+        msg := alloc(48)
+        while PeekMessageA(msg, 0, 0, 0, 1) != 0 {
+            TranslateMessage(msg)
+            DispatchMessageA(msg)
+        }
+        free(msg)
+    }
+}
+
+// Returns client-space mouse X coordinate for hwnd
+func mouse_client_x(int64 hwnd): int32 {
+    var x: int32 = -1
+    memory {
+        pt := alloc(8)
+        if GetCursorPos(pt) != 0 {
+            ScreenToClient(hwnd, pt)
+            packed := read(pt)
+            // Lower 32 bits = X (signed)
+            x = packed % 4294967296
+            if x > 2147483647 {
+                x -= 4294967296
+            }
+        }
+        free(pt)
+    }
+    return x
+}
+
+// Returns client-space mouse Y coordinate for hwnd
+func mouse_client_y(int64 hwnd): int32 {
+    var y: int32 = -1
+    memory {
+        pt := alloc(8)
+        if GetCursorPos(pt) != 0 {
+            ScreenToClient(hwnd, pt)
+            packed := read(pt)
+            // Upper 32 bits = Y
+            y = packed / 4294967296
+        }
+        free(pt)
+    }
+    return y
+}

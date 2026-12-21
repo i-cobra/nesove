@@ -1,0 +1,75 @@
+// Nesove Windows App Dev Library — Reusable Fluent UI Components (GDI32)
+
+use std.win32.gdi32
+use std.win32.user32
+
+func fluent_card(int64 hdc, int32 x, int32 y, int32 w, int32 h, int32 fill, int32 border, int32 shadow) {
+    // Subtle 2px drop shadow + crisp rounded card
+    gdi_fill_round_rect(hdc, x, y + 2, w, h, 14, shadow, shadow)
+    gdi_fill_round_rect(hdc, x, y, w, h, 14, fill, border)
+}
+
+func fluent_badge(int64 hdc, int32 x, int32 y, int32 w, int32 h, string label, int32 bg, int32 accent) {
+    gdi_fill_round_rect(hdc, x, y, w, h, h / 2, bg, accent)
+    gdi_draw_circle(hdc, x + 14, y + h / 2, 4, accent)
+    gdi_draw_segoe(hdc, x + 26, y + (h - 14) / 2, label, 13, 600, accent)
+}
+
+func fluent_progress(int64 hdc, int32 x, int32 y, int32 w, int32 h, int32 pct, int32 track_col, int32 fill_col, int32 border_col) {
+    var clamped: int32 = pct
+    if clamped < 0 { clamped = 0 }
+    if clamped > 100 { clamped = 100 }
+    gdi_fill_round_rect(hdc, x, y, w, h, h / 2, track_col, border_col)
+    fill_w := h + (clamped * (w - h)) / 100
+    gdi_fill_round_rect(hdc, x, y, fill_w, h, h / 2, fill_col, fill_col)
+}
+
+// Windows 11-style pill toggle switch (46x24)
+func fluent_toggle(int64 hdc, int32 x, int32 y, bool enabled, int32 track_off, int32 accent, int32 border_col, int32 knob_col) {
+    if enabled {
+        gdi_fill_round_rect(hdc, x, y, 46, 24, 12, accent, accent)
+        gdi_draw_circle(hdc, x + 34, y + 12, 8, knob_col)
+    } else {
+        gdi_fill_round_rect(hdc, x, y, 46, 24, 12, track_off, border_col)
+        gdi_draw_circle(hdc, x + 12, y + 12, 8, border_col)
+    }
+}
+
+// Draggable horizontal Fluent slider (height 20, value 0..100)
+func fluent_slider(int64 hdc, int32 x, int32 y, int32 w, int32 pct, int32 track_col, int32 accent, int32 knob_col) {
+    var clamped: int32 = pct
+    if clamped < 0 { clamped = 0 }
+    if clamped > 100 { clamped = 100 }
+    cy := y + 10
+    gdi_fill_round_rect(hdc, x, cy - 3, w, 6, 3, track_col, track_col)
+    knob_x := x + (clamped * w) / 100
+    if knob_x > x + 4 {
+        gdi_fill_round_rect(hdc, x, cy - 3, knob_x - x, 6, 3, accent, accent)
+    }
+    gdi_draw_circle(hdc, knob_x, cy, 9, accent)
+    gdi_draw_circle(hdc, knob_x, cy, 5, knob_col)
+}
+
+func fluent_button(int64 hdc, int32 x, int32 y, int32 w, int32 h, string label, bool hovered, int32 fill, int32 fill_hover, int32 border, int32 text_col) {
+    if hovered {
+        gdi_fill_round_rect(hdc, x, y, w, h, 10, fill_hover, border)
+    } else {
+        gdi_fill_round_rect(hdc, x, y, w, h, 10, fill, border)
+    }
+    gdi_draw_segoe(hdc, x + 16, y + (h - 15) / 2, label, 14, 600, text_col)
+}
+
+func fluent_nav_item(int64 hdc, int32 y, string label, bool active, bool hovered, int32 card_bg, int32 hover_bg, int32 accent, int32 text_pri, int32 text_muted) {
+    if active {
+        gdi_fill_round_rect(hdc, 14, y, 172, 38, 10, card_bg, accent)
+        gdi_fill_round_rect(hdc, 18, y + 9, 4, 20, 2, accent, accent)
+        gdi_draw_segoe(hdc, 32, y + 10, label, 15, 600, accent)
+    } else {
+        if hovered {
+            gdi_fill_round_rect(hdc, 14, y, 172, 38, 10, hover_bg, hover_bg)
+            gdi_draw_segoe(hdc, 32, y + 10, label, 15, 500, text_pri)
+        } else {
+            gdi_draw_segoe(hdc, 32, y + 10, label, 15, 400, text_muted)
+        }
+    }
+}

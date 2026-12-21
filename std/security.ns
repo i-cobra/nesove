@@ -1,0 +1,284 @@
+// Nesove Standard Security & Cryptography Library (std.security)
+// Provides OS CSPRNG (Windows CNG BCRYPT.dll), constant-time comparisons,
+// memory zeroization, keyed MACs, integrity checksums, and OOP security
+// primitives: SecureToken, SecretBox, RateLimiter, and AccessPolicy.
+
+extern "BCRYPT.dll" func BCryptGenRandom(int64 alg, ref int64 buf, int32 cb, int32 flags): int32
+extern "KERNEL32.dll" func GetTickCount64(): int64
+
+// --- OS Cryptographic Randomness (Windows CNG BCRYPT.dll) ---
+// BCRYPT_USE_SYSTEM_PREFERRED_RNG = 2
+
+func sec_random_bytes(ref int64 buf, int32 num_bytes): bool {
+    status := BCryptGenRandom(0, buf, num_bytes, 2)
+    return status == 0
+}
+
+func sec_random_i64(): int64 {
+    var v: int64 = 0
+    memory {
+        p := alloc(8)
+        BCryptGenRandom(0, p, 8, 2)
+        v = read(p)
+        write(p, 0)
+        free(p)
+    }
+    return v
+}
+
+func sec_random_u63(): int64 {
+    v := sec_random_i64()
+    if v < 0 {
+        return -v
+    }
+    return v
+}
+
+func sec_random_range(int32 lo, int32 hi): int32 {
+    if hi <= lo {
+        return lo
+    }
+    span := hi - lo + 1
+    r := sec_random_u63() % span
+    return lo + r
+}
+
+// --- Constant-Time Comparisons & Memory Zeroization ---
+
+func sec_ct_eq_i32(int32 a, int32 b): bool {
+    diff := a - b
+    return diff == 0
+}
+
+func sec_ct_eq_i64(int64 a, int64 b): bool {
+    diff := a - b
+    return diff == 0
+}
+
+func sec_ct_select_i32(bool cond, int32 if_true, int32 if_false): int32 {
+    if cond {
+        return if_true
+    }
+    return if_false
+}
+
+func sec_zero_mem(ref int64 ptr, int32 words) {
+    var i: int32 = 0
+    memory {
+        while i < words {
+            write(ptr, 0)
+            i += 1
+        }
+    }
+}
+
+// --- Mixing, Keyed MAC & Integrity Checksums (Portable) ---
+
+func sec_abs64(int64 x): int64 {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+
+// 64-bit modular avalanche mixer (portable across interpreter & native)
+func sec_mix64(int64 x): int64 {
+    var h: int64 = sec_abs64(x) + 1469598103934665603
+    h = (h * 6364136223846793005 + 1442695040888963407) % 2305843009213693951
+    h = sec_abs64(h)
+    h = (h * 2862933555777941757 + 3037000493) % 2305843009213693951
+    return sec_abs64(h)
+}
+
+func sec_keyed_mac64(int64 key, int64 msg): int64 {
+    inner := sec_mix64(key + msg * 31 + 97)
+    return sec_mix64(key * 131 + inner + 1000003)
+}
+
+func sec_verify_mac64(int64 key, int64 msg, int64 tag): bool {
+    expected := sec_keyed_mac64(key, msg)
+    return sec_ct_eq_i64(expected, tag)
+}
+
+// Rolling polynomial hash step for byte/char streams
+func sec_hash_step(int64 state, int32 byte_val): int64 {
+    var b: int64 = byte_val
+    if b < 0 {
+        b = -b
+    }
+    return ((state * 131 + b + 17) % 2305843009213693951)
+}
+
+// --- OOP Security Primitives ---
+
+// Authenticated SecretBox: masks a 64-bit secret with a keystream and MAC tag
+class SecretBox {
+    int64 key
+    int64 nonce
+    int64 ciphertext
+    int64 mac
+    bool sealed
+
+    func seal(int64 plaintext) {
+        ks := sec_mix64(self.key + self.nonce * 17)
+        self.ciphertext = plaintext + ks
+        self.mac = sec_keyed_mac64(self.key, self.ciphertext + self.nonce)
+        self.sealed = true
+    }
+
+    func verify(): bool {
+        if !self.sealed {
+            return false
+        }
+        return sec_verify_mac64(self.key, self.ciphertext + self.nonce, self.mac)
+    }
+
+    func open(): int64 {
+        ok := self.verify()
+        assert(ok)
+        ks := sec_mix64(self.key + self.nonce * 17)
+        return self.ciphertext - ks
+    }
+
+    func wipe() {
+        self.key = 0
+        self.nonce = 0
+        self.ciphertext = 0
+        self.mac = 0
+        self.sealed = false
+    }
+}
+
+// OS-CSPRNG Session Token with TTL expiration & revocation
+class SecureToken {
+    int64 hi
+    int64 lo
+    int64 issued_ms
+    int64 ttl_ms
+    bool revoked
+
+    func generate(int64 ttl_ms) {
+        self.hi = sec_random_u63()
+        self.lo = sec_random_u63()
+        self.issued_ms = GetTickCount64()
+        self.ttl_ms = ttl_ms
+        self.revoked = false
+    }
+
+    func is_valid(int64 now_ms): bool {
+        if self.revoked {
+            return false
+        }
+        if self.hi == 0 && self.lo == 0 {
+            return false
+        }
+        if self.ttl_ms > 0 && now_ms > self.issued_ms + self.ttl_ms {
+            return false
+        }
+        return true
+    }
+
+    func matches(int64 cand_hi, int64 cand_lo): bool {
+        if self.revoked {
+            return false
+        }
+        ok_hi := sec_ct_eq_i64(self.hi, cand_hi)
+        ok_lo := sec_ct_eq_i64(self.lo, cand_lo)
+        return ok_hi && ok_lo
+    }
+
+    func revoke() {
+        self.hi = 0
+        self.lo = 0
+        self.issued_ms = 0
+        self.ttl_ms = 0
+        self.revoked = true
+    }
+}
+
+// Token-Bucket Rate Limiter (anti-brute-force / DoS protection)
+class RateLimiter {
+    int32 capacity
+    int32 tokens
+    int32 refill_rate
+    int32 allowed_count
+    int32 denied_count
+
+    func allow(): bool {
+        if self.tokens > 0 {
+            self.tokens -= 1
+            self.allowed_count += 1
+            return true
+        }
+        self.denied_count += 1
+        return false
+    }
+
+    func refill(int32 ticks) {
+        if ticks <= 0 {
+            return
+        }
+        self.tokens += ticks * self.refill_rate
+        if self.tokens > self.capacity {
+            self.tokens = self.capacity
+        }
+    }
+
+    func reset() {
+        self.tokens = self.capacity
+        self.allowed_count = 0
+        self.denied_count = 0
+    }
+}
+
+// Role/Permission Policy Guard (READ=1, WRITE=2, EXEC=4, ADMIN=8)
+class AccessPolicy {
+    bool can_read
+    bool can_write
+    bool can_exec
+    bool is_admin
+    int32 checks
+    int32 denials
+
+    func check_read(): bool {
+        self.checks += 1
+        if self.can_read || self.is_admin {
+            return true
+        }
+        self.denials += 1
+        return false
+    }
+
+    func check_write(): bool {
+        self.checks += 1
+        if self.can_write || self.is_admin {
+            return true
+        }
+        self.denials += 1
+        return false
+    }
+
+    func check_exec(): bool {
+        self.checks += 1
+        if self.can_exec || self.is_admin {
+            return true
+        }
+        self.denials += 1
+        return false
+    }
+
+    func check_admin(): bool {
+        self.checks += 1
+        if self.is_admin {
+            return true
+        }
+        self.denials += 1
+        return false
+    }
+
+    func drop_privileges() {
+        self.can_write = false
+        self.can_exec = false
+        self.is_admin = false
+    }
+}

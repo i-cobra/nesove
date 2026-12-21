@@ -1,0 +1,23 @@
+// Tab 6: Settings — built with reusable ToggleRow components
+
+use std.win32.app
+use components
+
+func render_settings_page(int64 hdc, AppState st, ThemePalette pal) {
+    hdr := PageHeader("Application Settings", "Toggle live Fluent controls — changes apply immediately")
+    hdr.draw(hdc, pal)
+
+    fluent_card(hdc, 228, 96, 604, 340, pal.card, pal.border, pal.shadow)
+
+    r1 := ToggleRow(122, "Immersive Dark Mode", "Switches both the canvas palette and Windows 11 DWM title bar", true)
+    r1.draw(hdc, pal, st.dark_mode)
+
+    r2 := ToggleRow(198, "Always on Top", "Keeps Nesove Studio pinned above other Windows apps", true)
+    r2.draw(hdc, pal, st.topmost)
+
+    r3 := ToggleRow(274, "Live Telemetry Animation", "Continuously animates Overview progress bar & Performance equalizer", true)
+    r3.draw(hdc, pal, !st.paused)
+
+    r4 := ToggleRow(350, "System Sound Effects", "Plays Windows notification chime on actions & exports", false)
+    r4.draw(hdc, pal, st.sound_on)
+}

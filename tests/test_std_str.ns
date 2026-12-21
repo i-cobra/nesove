@@ -1,0 +1,40 @@
+use std.str
+
+func test_basic_string_ops() {
+    assert_eq(str_len("nesove"), 6)
+    assert(str_is_empty(""))
+    assert(str_non_empty("hi"))
+    assert(str_eq(str_concat("ne", "sove"), "nesove"))
+    assert(str_eq(str_concat3("a", "-", "b"), "a-b"))
+    assert(str_eq(str_join2("foo", "bar", "::"), "foo::bar"))
+    assert(str_eq(str_join3("x", "y", "z", ","), "x,y,z"))
+    assert(str_eq(str_wrap("ok", "[", "]"), "[ok]"))
+    assert(str_eq(str_quote("hi"), "'hi'"))
+    assert(str_eq(str_i32(42), "42"))
+    assert(str_eq(str_bool(true), "true"))
+}
+
+func test_repeat_and_padding() {
+    assert(str_eq(str_repeat("ab", 3), "ababab"))
+    assert(str_eq(str_repeat("x", 0), ""))
+    assert(str_eq(str_pad_left("42", 5, "0"), "00042"))
+    assert(str_eq(str_pad_right("hi", 5, "."), "hi..."))
+    assert(str_eq(str_pad_left("hello", 3, "0"), "hello"))
+}
+
+func test_string_builder() {
+    var sb: StringBuilder = StringBuilder("", 0)
+    sb.append_sep(" | ", "alpha")
+    sb.append_sep(" | ", "beta")
+    sb.append_sep(" | ", "gamma")
+    assert_eq(sb.parts, 3)
+    assert(str_eq(sb.build(), "alpha | beta | gamma"))
+    assert_eq(sb.length(), 20)
+
+    sb.clear()
+    assert_eq(sb.parts, 0)
+    assert_eq(sb.length(), 0)
+    sb.append_kv("lang", "Nesove")
+    sb.append_kv("ver", "1.0")
+    assert(str_eq(sb.build(), "lang=Nesove, ver=1.0"))
+}

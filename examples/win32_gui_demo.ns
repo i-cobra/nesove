@@ -1,0 +1,15 @@
+use std.win32.app
+
+entry {
+    w := screen_width()
+    h := screen_height()
+    if app_confirm("Nesove Win32 App", "Screen is {w}x{h}. Open a native window?") {
+        cfg := WindowConfig("Hello from Nesove Win32!", 200, 150, 520, 320)
+        hwnd := app_create_window(cfg)
+        if hwnd != 0 {
+            win_sleep(2000)
+            DestroyWindow(hwnd)
+        }
+        app_info("Nesove Win32 App", "Native window closed cleanly!")
+    }
+}

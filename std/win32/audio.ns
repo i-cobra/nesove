@@ -1,0 +1,19 @@
+// Nesove Windows App Dev Library — Multimedia Audio & High-Res Timers (WINMM.dll)
+
+extern "WINMM.dll" func PlaySoundA(string sound, int64 hmod, int32 flags): int32
+extern "WINMM.dll" func timeGetTime(): int64
+
+// Plays a .wav file asynchronously (SND_FILENAME=0x20000 | SND_ASYNC=1 = 131073)
+func audio_play_wav(string path): bool {
+    return PlaySoundA(path, 0, 131073) != 0
+}
+
+// Plays a Windows system sound alias like "SystemAsterisk", "SystemExclamation" (SND_ALIAS=0x10000 | SND_ASYNC=1 = 65537)
+func audio_play_system(string alias): bool {
+    return PlaySoundA(alias, 0, 65537) != 0
+}
+
+// Milliseconds elapsed since Windows started (multimedia timer)
+func win_time_ms(): int64 {
+    return timeGetTime()
+}
