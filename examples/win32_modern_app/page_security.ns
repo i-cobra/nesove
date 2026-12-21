@@ -1,0 +1,34 @@
+// Tab 8: Security & Cryptography (powered by std.security + BCRYPT.dll)
+
+use std.win32.app
+use std.security
+use components
+
+func render_security_page(int64 hdc, AppState st, ThemePalette pal, int32 mx, int32 my, int64 last_rand, int32 tok_count) {
+    hdr := PageHeader("Security & Crypto", "Windows CNG BCRYPT.dll CSPRNG, SecretBox & RateLimiter")
+    hdr.draw(hdc, pal)
+
+    c1 := StatCard(228, 108, 288, 136, "CSPRNG ENGINE")
+    c1.draw_shell(hdc, pal)
+    gdi_draw_segoe(hdc, 248, 146, "BCRYPT.dll", 26, 700, pal.accent)
+    gdi_draw_segoe(hdc, 248, 184, "Windows CNG System RNG", 13, 400, pal.muted)
+    gdi_draw_segoe(hdc, 248, 206, "Tokens generated: {tok_count}", 13, 600, pal.text)
+
+    c2 := StatCard(534, 108, 298, 136, "LATEST CSPRNG TOKEN")
+    c2.draw_shell(hdc, pal)
+    gdi_draw_segoe(hdc, 554, 152, "{last_rand}", 20, 700, pal.accent2)
+    gdi_draw_segoe(hdc, 554, 186, "63-bit cryptographic entropy", 13, 400, pal.muted)
+    gdi_draw_segoe(hdc, 554, 208, "Zeroed on free (sec_zero_mem)", 12, 400, pal.muted)
+
+    c3 := StatCard(228, 264, 604, 198, "SECURITY PRIMITIVES (STD.SECURITY)")
+    c3.draw_shell(hdc, pal)
+    gdi_draw_segoe(hdc, 248, 304, "SecretBox:    Authenticated keystream + constant-time MAC", 14, 400, pal.text)
+    gdi_draw_segoe(hdc, 248, 330, "RateLimiter:  Token-bucket brute-force & DoS protection", 14, 400, pal.text)
+    gdi_draw_segoe(hdc, 248, 356, "AccessPolicy: Role checks + drop_privileges() audit guard", 14, 400, pal.text)
+
+    b_gen := UiButton(248, 402, 206, 38, "Generate CSPRNG Token")
+    b_gen.draw(hdc, pal, mx, my, pal.accent, pal.accent, rgb(255, 255, 255))
+
+    b_test := UiButton(470, 402, 184, 38, "Verify SecretBox")
+    b_test.draw(hdc, pal, mx, my, pal.bg, pal.border, pal.text)
+}

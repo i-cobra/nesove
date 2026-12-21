@@ -1,0 +1,40 @@
+// Tab 9: Live Process & Debugger Diagnostics (powered by std.debug)
+
+use std.win32.app
+use std.debug
+use components
+
+func render_debug_page(int64 hdc, AppState st, ThemePalette pal, int32 mx, int32 my, int32 dbg_pings) {
+    hdr := PageHeader("Diagnostics", "Live Win32 process info, QPC timer & OutputDebugStringA")
+    hdr.draw(hdc, pal)
+
+    pid := dbg_pid()
+    tid := dbg_tid()
+    freq := dbg_qpc_freq()
+    attached := dbg_is_attached()
+    ticks := dbg_ticks_ms()
+
+    c1 := StatCard(228, 108, 288, 136, "PROCESS & THREAD")
+    c1.draw_shell(hdc, pal)
+    gdi_draw_segoe(hdc, 248, 146, "PID {pid}", 26, 700, pal.accent)
+    gdi_draw_segoe(hdc, 248, 184, "Main Thread ID: {tid}", 13, 400, pal.muted)
+    gdi_draw_segoe(hdc, 248, 206, "Debugger attached: {attached}", 13, 600, pal.text)
+
+    c2 := StatCard(534, 108, 298, 136, "HIGH-RES QPC TIMER")
+    c2.draw_shell(hdc, pal)
+    gdi_draw_segoe(hdc, 554, 146, "{freq} Hz", 22, 700, pal.accent2)
+    gdi_draw_segoe(hdc, 554, 184, "Uptime: {ticks} ms", 13, 400, pal.muted)
+    gdi_draw_segoe(hdc, 554, 206, "DebugView pings sent: {dbg_pings}", 13, 600, pal.text)
+
+    c3 := StatCard(228, 264, 604, 198, "DIAGNOSTIC TOOLS (STD.DEBUG)")
+    c3.draw_shell(hdc, pal)
+    gdi_draw_segoe(hdc, 248, 304, "Stopwatch:   Microsecond QPC profiler (elapsed_us / report)", 14, 400, pal.text)
+    gdi_draw_segoe(hdc, 248, 330, "PerfCounter: Min / Max / Avg benchmark sample aggregator", 14, 400, pal.text)
+    gdi_draw_segoe(hdc, 248, 356, "ScopeTrace:  Nested call-depth tracer with QPC timing", 14, 400, pal.text)
+
+    b_ping := UiButton(248, 402, 222, 38, "Send OutputDebugString")
+    b_ping.draw(hdc, pal, mx, my, pal.accent, pal.accent, rgb(255, 255, 255))
+
+    b_clr := UiButton(486, 402, 168, 38, "Clear LastError")
+    b_clr.draw(hdc, pal, mx, my, pal.bg, pal.border, pal.text)
+}

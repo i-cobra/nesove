@@ -3,17 +3,15 @@
 // contract assertions, microsecond QPC profiling, PerfCounter stats,
 // nested ScopeTrace, DebugLogger, and Win32 debugger hooks.
 
+use std.win32.kernel32
+
 extern "KERNEL32.dll" func OutputDebugStringA(string msg): void
 extern "KERNEL32.dll" func IsDebuggerPresent(): int32
 extern "KERNEL32.dll" func DebugBreak(): void
-extern "KERNEL32.dll" func GetTickCount64(): int64
 extern "KERNEL32.dll" func QueryPerformanceCounter(ref int64 out_count): int32
 extern "KERNEL32.dll" func QueryPerformanceFrequency(ref int64 out_freq): int32
-extern "KERNEL32.dll" func GetLastError(): int32
 extern "KERNEL32.dll" func SetLastError(int32 code): void
-extern "KERNEL32.dll" func GetCurrentProcessId(): int32
 extern "KERNEL32.dll" func GetCurrentThreadId(): int32
-extern "KERNEL32.dll" func Sleep(int32 ms): void
 
 // --- Log Level Constants ---
 // 0 = TRACE, 1 = DEBUG, 2 = INFO, 3 = WARN, 4 = ERROR

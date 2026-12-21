@@ -7,7 +7,7 @@ extern "KERNEL32.dll" func CopyFileA(string src, string dst, int32 fail_if_exist
 extern "KERNEL32.dll" func MoveFileA(string src, string dst): int32
 extern "KERNEL32.dll" func GetFileAttributesA(string path): int64
 extern "KERNEL32.dll" func SetConsoleTitleA(string title): int32
-extern "KERNEL32.dll" func GetLastError(): int32
+use std.win32.kernel32
 
 // INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF (4294967295 zero-extended from Win32 DWORD)
 func fs_exists(string path): bool {

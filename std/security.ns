@@ -3,8 +3,9 @@
 // memory zeroization, keyed MACs, integrity checksums, and OOP security
 // primitives: SecureToken, SecretBox, RateLimiter, and AccessPolicy.
 
+use std.win32.kernel32
+
 extern "BCRYPT.dll" func BCryptGenRandom(int64 alg, ref int64 buf, int32 cb, int32 flags): int32
-extern "KERNEL32.dll" func GetTickCount64(): int64
 
 // --- OS Cryptographic Randomness (Windows CNG BCRYPT.dll) ---
 // BCRYPT_USE_SYSTEM_PREFERRED_RNG = 2

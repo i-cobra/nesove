@@ -4,6 +4,7 @@ extern "KERNEL32.dll" func GetTickCount64(): int64
 extern "KERNEL32.dll" func Sleep(int32 ms): void
 extern "KERNEL32.dll" func Beep(int32 freq, int32 duration): int32
 extern "KERNEL32.dll" func GetCurrentProcessId(): int32
+extern "KERNEL32.dll" func GetLastError(): int32
 extern "KERNEL32.dll" func GetModuleHandleA(int64 name): int64
 extern "KERNEL32.dll" func LoadLibraryA(string dll_name): int64
 extern "KERNEL32.dll" func GetProcAddress(int64 hmod, string proc_name): int64

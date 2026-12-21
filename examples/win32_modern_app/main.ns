@@ -1,7 +1,9 @@
 // Nesove Studio — Modern Interactive Windows 11 Dashboard App (OOP Component Architecture)
-// Build: .\nsc.exe examples\win32_modern_app\main.ns --emit=native -o win32_modern_app.exe
+// Build: .\nsc.exe examples\win32_modern_app\main.ns --emit=native --gui -o win32_modern_app.exe
 
 use std.win32.app
+use std.security
+use std.debug
 use components
 use sidebar
 use page_overview
@@ -11,8 +13,10 @@ use page_about
 use page_files
 use page_tools
 use page_settings
+use page_security
+use page_debug
 
-func render_frame(int64 hwnd, AppState st, ThemePalette pal, int32 mx, int32 my) {
+func render_frame(int64 hwnd, AppState st, ThemePalette pal, int32 mx, int32 my, int64 last_rand, int32 tok_count, int32 dbg_pings) {
     win_dc := GetDC(hwnd)
     if win_dc == 0 {
         return
@@ -31,6 +35,8 @@ func render_frame(int64 hwnd, AppState st, ThemePalette pal, int32 mx, int32 my)
     if st.tab == 4 { render_files_page(hdc, pal, mx, my) }
     if st.tab == 5 { render_tools_page(hdc, pal, mx, my) }
     if st.tab == 6 { render_settings_page(hdc, st, pal) }
+    if st.tab == 7 { render_security_page(hdc, st, pal, mx, my, last_rand, tok_count) }
+    if st.tab == 8 { render_debug_page(hdc, st, pal, mx, my, dbg_pings) }
 
     // Atomic BitBlt to window (SRCCOPY = 13369376) — zero flicker
     BitBlt(win_dc, 0, 0, 860, 540, hdc, 0, 0, 13369376)
@@ -54,6 +60,10 @@ entry {
     st  := AppState(0, true, false, false, true, false, 0, 55, 0, 0)
     pal := ThemePalette(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
+    var last_rand: int64 = sec_random_u63()
+    var tok_count: int32 = 1
+    var dbg_pings: int32 = 0
+
     var prev_down: bool = false
     var prev_t: bool = false
     var prev_sp: bool = false
@@ -63,7 +73,7 @@ entry {
         if !ui_is_open(hwnd) { break }
         if is_key_down(vk_escape()) { break }
 
-        // Keyboard shortcuts: 1-7, T, Space
+        // Keyboard shortcuts: 1-9, T, Space
         if is_key_down(49) { st.tab = 0 }
         if is_key_down(50) { st.tab = 1 }
         if is_key_down(51) { st.tab = 2 }
@@ -71,6 +81,8 @@ entry {
         if is_key_down(53) { st.tab = 4 }
         if is_key_down(54) { st.tab = 5 }
         if is_key_down(55) { st.tab = 6 }
+        if is_key_down(56) { st.tab = 7 }
+        if is_key_down(57) { st.tab = 8 }
 
         t_now := is_key_down(84)
         if t_now && !prev_t { st.toggle_theme(hwnd) }
@@ -93,13 +105,15 @@ entry {
         }
 
         if clicked {
-            if point_in_rect(mx, my, 14, 86,  172, 36) { st.tab = 0 }
-            if point_in_rect(mx, my, 14, 128, 172, 36) { st.tab = 1 }
-            if point_in_rect(mx, my, 14, 170, 172, 36) { st.tab = 2 }
-            if point_in_rect(mx, my, 14, 212, 172, 36) { st.tab = 3 }
-            if point_in_rect(mx, my, 14, 254, 172, 36) { st.tab = 4 }
-            if point_in_rect(mx, my, 14, 296, 172, 36) { st.tab = 5 }
-            if point_in_rect(mx, my, 14, 338, 172, 36) { st.tab = 6 }
+            if point_in_rect(mx, my, 14, 82,  172, 32) { st.tab = 0 }
+            if point_in_rect(mx, my, 14, 118, 172, 32) { st.tab = 1 }
+            if point_in_rect(mx, my, 14, 154, 172, 32) { st.tab = 2 }
+            if point_in_rect(mx, my, 14, 190, 172, 32) { st.tab = 3 }
+            if point_in_rect(mx, my, 14, 226, 172, 32) { st.tab = 4 }
+            if point_in_rect(mx, my, 14, 262, 172, 32) { st.tab = 5 }
+            if point_in_rect(mx, my, 14, 298, 172, 32) { st.tab = 6 }
+            if point_in_rect(mx, my, 14, 334, 172, 32) { st.tab = 7 }
+            if point_in_rect(mx, my, 14, 370, 172, 32) { st.tab = 8 }
 
             if point_in_rect(mx, my, 130, 416, 54, 32) { st.toggle_topmost(hwnd) }
             if point_in_rect(mx, my, 706, 24, 126, 34) { st.toggle_theme(hwnd) }
@@ -133,10 +147,32 @@ entry {
             if st.tab == 6 && point_in_rect(mx, my, 750, 200, 56, 36) { st.toggle_topmost(hwnd) }
             if st.tab == 6 && point_in_rect(mx, my, 750, 276, 56, 36) { st.toggle_pause() }
             if st.tab == 6 && point_in_rect(mx, my, 750, 352, 56, 36) { st.sound_on = !st.sound_on }
+
+            if st.tab == 7 && point_in_rect(mx, my, 248, 402, 206, 38) {
+                last_rand = sec_random_u63()
+                tok_count += 1
+            }
+            if st.tab == 7 && point_in_rect(mx, my, 470, 402, 184, 38) {
+                var box: SecretBox = SecretBox(last_rand, 1337, 0, 0, false)
+                box.seal(42)
+                ok := box.verify()
+                box.wipe()
+                if ok {
+                    app_info("SecretBox", "Authenticated MAC verified & wiped cleanly!")
+                }
+            }
+
+            if st.tab == 8 && point_in_rect(mx, my, 248, 402, 222, 38) {
+                dbg_output("[Nesove Studio] Diagnostic ping from Diagnostics tab")
+                dbg_pings += 1
+            }
+            if st.tab == 8 && point_in_rect(mx, my, 486, 402, 168, 38) {
+                dbg_clear_error()
+            }
         }
 
         st.ram_pct = sys_memory_load()
-        render_frame(hwnd, st, pal, mx, my)
+        render_frame(hwnd, st, pal, mx, my, last_rand, tok_count, dbg_pings)
         st.step()
 
         var delay: int32 = 65 - (st.speed_pct * 50) / 100

@@ -12,18 +12,20 @@ func render_chrome(int64 hdc, AppState st, ThemePalette pal, int32 mx, int32 my)
     gdi_draw_segoe(hdc, 52, 24, "Nesove UI", 22, 700, pal.text)
     gdi_draw_segoe(hdc, 22, 60, "FLUENT WIN32 SDK", 11, 600, pal.muted)
 
-    fluent_nav_item(hdc, 86,  "1  Overview",    st.tab == 0, point_in_rect(mx, my, 14, 86,  172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
-    fluent_nav_item(hdc, 128, "2  Performance", st.tab == 1, point_in_rect(mx, my, 14, 128, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
-    fluent_nav_item(hdc, 170, "3  Customize",   st.tab == 2, point_in_rect(mx, my, 14, 170, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
-    fluent_nav_item(hdc, 212, "4  About",       st.tab == 3, point_in_rect(mx, my, 14, 212, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
-    fluent_nav_item(hdc, 254, "5  Files & I/O", st.tab == 4, point_in_rect(mx, my, 14, 254, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
-    fluent_nav_item(hdc, 296, "6  Sys Tools",   st.tab == 5, point_in_rect(mx, my, 14, 296, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
-    fluent_nav_item(hdc, 338, "7  Settings",    st.tab == 6, point_in_rect(mx, my, 14, 338, 172, 36), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 82,  "1  Overview",    st.tab == 0, point_in_rect(mx, my, 14, 82,  172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 118, "2  Performance", st.tab == 1, point_in_rect(mx, my, 14, 118, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 154, "3  Customize",   st.tab == 2, point_in_rect(mx, my, 14, 154, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 190, "4  About",       st.tab == 3, point_in_rect(mx, my, 14, 190, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 226, "5  Files & I/O", st.tab == 4, point_in_rect(mx, my, 14, 226, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 262, "6  Sys Tools",   st.tab == 5, point_in_rect(mx, my, 14, 262, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 298, "7  Settings",    st.tab == 6, point_in_rect(mx, my, 14, 298, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 334, "8  Security",    st.tab == 7, point_in_rect(mx, my, 14, 334, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
+    fluent_nav_item(hdc, 370, "9  Diagnostics", st.tab == 8, point_in_rect(mx, my, 14, 370, 172, 32), pal.card, pal.hover, pal.accent, pal.text, pal.muted)
 
     gdi_draw_segoe(hdc, 22, 424, "Always on Top", 13, 500, pal.muted)
     fluent_toggle(hdc, 134, 420, st.topmost, pal.bg, pal.accent, pal.border, pal.knob)
 
-    gdi_draw_segoe(hdc, 22, 466, "Keys: 1-7  T  Space", 11, 600, pal.muted)
+    gdi_draw_segoe(hdc, 22, 466, "Keys: 1-9  T  Space", 11, 600, pal.muted)
     gdi_draw_segoe(hdc, 22, 484, "Press ESC to exit", 11, 400, pal.muted)
 
     if st.dark_mode {
