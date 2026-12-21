@@ -1,0 +1,16 @@
+use system.io
+
+data Product {
+    string name
+    float64 price
+    int32 quantity
+}
+
+portable func total(Product product): float64 {
+    return product.price * product.quantity
+}
+
+entry {
+    product := Product("Computer", 1200.0, 3)
+    print("Total: {total(product)}")
+}

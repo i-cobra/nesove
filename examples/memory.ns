@@ -1,0 +1,10 @@
+use system.io
+
+entry {
+    var value: int32 = 100
+    address := ref value
+    memory {
+        write(address, 200)
+    }
+    print(value)
+}

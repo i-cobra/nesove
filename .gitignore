@@ -1,0 +1,48 @@
+# Compiled executables and raw binaries
+*.exe
+*.bin
+*.out
+*.app
+
+# Object files and libraries
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+
+# Debug symbols and MSVC artifacts
+*.pdb
+*.ilk
+*.exp
+*.idb
+*.suo
+*.user
+
+# Build and test output directories
+build/
+build_test/
+out/
+dist/
+cmake-build-*/
+
+# Generated target outputs in examples/
+examples/*.c
+examples/*.cpp
+examples/*.js
+
+# IDE and editor files
+.vscode/
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS and document temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*.docx

@@ -1,0 +1,9 @@
+use system.io
+
+portable func square(uint32 x): uint32 {
+    return x * x
+}
+
+entry {
+    print(square(12))
+}

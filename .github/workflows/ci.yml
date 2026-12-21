@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build nsc
+        shell: pwsh
+        run: |
+          g++ -std=c++23 -O2 -Wall -Wextra `
+            src/main.cpp src/lexer.cpp src/parser.cpp src/sema.cpp `
+            src/emit_c.cpp src/emit_cpp.cpp src/emit_js.cpp src/emit_native.cpp `
+            -o nsc.exe
+
+      - name: Run differential tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build_test | Out-Null
+
+          foreach ($name in @("hello", "control_flow", "square")) {
+            $file = "examples\$name.ns"
+            .\nsc.exe $file --emit=c -o "build_test\$name.c"
+            gcc -O2 "build_test\$name.c" -o "build_test\${name}_c.exe"
+            $outC = (& ".\build_test\${name}_c.exe") -join "`n"
+
+            .\nsc.exe $file --emit=cpp -o "build_test\$name.cpp"
+            g++ -std=c++23 -O2 "build_test\$name.cpp" -o "build_test\${name}_cpp.exe"
+            $outCpp = (& ".\build_test\${name}_cpp.exe") -join "`n"
+
+            .\nsc.exe $file --emit=js -o "build_test\$name.js"
+            $outJs = (& node "build_test\$name.js") -join "`n"
+
+            .\nsc.exe $file --emit=native -O3 -o "build_test\${name}_native.exe"
+            $outNative = (& ".\build_test\${name}_native.exe") -join "`n"
+
+            if ($outC -ne $outCpp -or $outC -ne $outJs -or $outC -ne $outNative) {
+              throw "Mismatch for $name"
+            }
+          }

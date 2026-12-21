@@ -1,0 +1,15 @@
+use system.io
+
+entry {
+    val limit: int32 = 10
+    var counter: int32 = 0
+    repeat 10 as i {
+        counter += i
+    }
+    if counter > limit {
+        print("Limit exceeded")
+    } else {
+        print("Within limit")
+    }
+    print(counter)
+}
